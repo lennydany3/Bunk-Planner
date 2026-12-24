@@ -15,7 +15,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
 
       await tester.pumpWidget(const BunkPlannerApp());
-      expect(find.text('Foundation check'), findsOneWidget);
+      expect(find.text('Slides done: 0'), findsOneWidget);
       expect(tester.takeException(), null);
       expect(
         SystemChrome.latestStyle?.statusBarIconBrightness,

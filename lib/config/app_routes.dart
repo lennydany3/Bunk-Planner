@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-import '../screens/foundation_check/foundation_check_screen.dart';
+import '../screens/dot_check/dot_check_screen.dart';
 
 abstract final class AppRoutes {
   static const onboarding = '/onboarding';
@@ -14,12 +14,12 @@ abstract final class AppRoutes {
   static const profileMore = '/profile/more';
 
   /// Temporary. Removed when the real screens arrive.
-  static const foundationCheck = '/debug/foundation';
+  static const dotCheck = '/debug/dots';
 
-  static const initial = foundationCheck;
+  static const initial = dotCheck;
 
   static final Map<String, WidgetBuilder> _screens = {
-    foundationCheck: (_) => const FoundationCheckScreen(),
+    dotCheck: (_) => const DotCheckScreen(),
   };
 
   /// Screens swap at once: the dot picture does the moving, not the page.

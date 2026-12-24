@@ -52,4 +52,10 @@ abstract final class AppTextStyles {
 
   /// The "-" and "+" buttons.
   static final stepper = _mono.copyWith(fontSize: 24);
+
+  /// Text drawn with dots. The size depends on the picture.
+  static final dots = _sans.copyWith(
+    fontWeight: FontWeight.w500,
+    color: const Color(0xFFFFFFFF),
+  );
 }
