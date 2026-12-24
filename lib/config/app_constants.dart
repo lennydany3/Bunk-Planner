@@ -10,5 +10,8 @@ abstract final class AppConstants {
 
   /// The Worker in `worker/` that reads timetable photos. Not a secret: it
   /// only answers people who are signed in.
-  static const readerUrl = String.fromEnvironment('READER_URL');
+  static const readerUrl = String.fromEnvironment(
+    'READER_URL',
+    defaultValue: 'https://bunk-planner-reader.ascendry-apps.workers.dev',
+  );
 }
