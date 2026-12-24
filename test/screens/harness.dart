@@ -89,7 +89,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
 
 Future<void> slide(WidgetTester tester, String label) async {
   await tester.drag(find.bySemanticsLabel(label), const Offset(400, 0));
-  await run(tester, 700);
+  await run(tester, 1100);
 }
 
 /// Compares the page with `goldens/<name>.png`, at 2 pixels per point like
@@ -99,9 +99,6 @@ Future<void> expectGolden(WidgetTester tester, String name) async {
       _page.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   late ui.Image image;
   await tester.runAsync(() async => image = await box.toImage(pixelRatio: 2));
-  await expectLater(
-    image,
-    matchesGoldenFile('goldens/$name.png'),
-  );
+  await expectLater(image, matchesGoldenFile('goldens/$name.png'));
   image.dispose();
 }

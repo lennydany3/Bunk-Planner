@@ -26,12 +26,39 @@ void main() {
     await tapText(tester, 'Continue with Google');
     expect(find.textContaining('Backup is coming later.'), findsOneWidget);
     await tapText(tester, 'Continue without account');
+    await run(tester, 400);
     samePicture();
     await tapText(tester, '+');
     await tapText(tester, 'Continue');
+    await run(tester, 400);
     samePicture();
     await tapText(tester, 'Type it in myself');
     sees('Go to DBMS today,'); // 80% leaves no skips.
+  });
+
+  testWidgets('the full bar slides out while the next page slides in', (
+    tester,
+  ) async {
+    await startApp(tester, still: false);
+    for (final (from, to, label) in [
+      ('Can you skip it?', 'Skipped too much?', 'Slide to continue'),
+      ('Skipped too much?', 'Going home?', 'Slide to continue'),
+      ('Going home?', 'Save your skips,', 'Slide to start'),
+    ]) {
+      await tester.drag(find.bySemanticsLabel(label), const Offset(400, 0));
+      for (var i = 0; i < 100 && find.text(to).evaluate().isEmpty; i++) {
+        await run(tester, 20);
+      }
+      await run(tester, 200);
+      // Half way: both texts are on their way, the picture is not doubled.
+      expect(tester.getTopLeft(find.text(from)).dx, lessThan(-20));
+      expect(tester.getTopLeft(find.text(to)).dx, greaterThan(40));
+      expect(find.byType(DotPicture), findsOneWidget);
+      expect(tester.getTopLeft(find.byType(DotPicture)).dx, 0);
+      await run(tester, 700);
+      expect(find.text(from), findsNothing);
+      expect(tester.getTopLeft(find.text(to)).dx, 20);
+    }
   });
 
   testWidgets('skip intro, then the back button', (tester) async {

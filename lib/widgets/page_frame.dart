@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'page_slide.dart';
+
 /// The layout shared by all screens: top row, headline, picture, content and
 /// a pinned bottom.
 ///
@@ -58,11 +60,14 @@ class PageFrame extends StatelessWidget {
       children: [
         LayoutId(
           id: _Slot.top,
-          child: _Top(
-            left: topLeft,
-            right: topRight,
-            headline: headline,
-            gap: headlineGap,
+          child: PageSlide.wrap(
+            context,
+            _Top(
+              left: topLeft,
+              right: topRight,
+              headline: headline,
+              gap: headlineGap,
+            ),
           ),
         ),
         if (picture != null)
@@ -71,7 +76,7 @@ class PageFrame extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                picture,
+                if (!PageSlide.isLeaving(context)) picture,
                 if (onPicture case final child?)
                   Positioned(left: sideMargin, bottom: 16, child: child),
               ],
@@ -79,16 +84,22 @@ class PageFrame extends StatelessWidget {
           ),
         LayoutId(
           id: _Slot.content,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: sideMargin),
-            child: content,
+          child: PageSlide.wrap(
+            context,
+            SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: sideMargin),
+              child: content,
+            ),
           ),
         ),
         LayoutId(
           id: _Slot.bottom,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: sideMargin),
-            child: bottom,
+          child: PageSlide.wrap(
+            context,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: sideMargin),
+              child: bottom,
+            ),
           ),
         ),
       ],

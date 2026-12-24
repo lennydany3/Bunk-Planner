@@ -13,7 +13,7 @@ import 'pixel_image.dart';
 import 'slide_bar_painter.dart';
 import 'tap_target.dart';
 
-/// Slide the white handle to the end to run [onSlid].
+/// Slide the white handle to the end to run [onSlid]. The bar fills up first.
 class SlideBar extends StatefulWidget {
   const SlideBar({
     super.key,
@@ -53,6 +53,7 @@ class _SlideBarState extends State<SlideBar> with PacedState {
   bool _finishing = false;
   double? _finishStart;
   bool _drewFull = false;
+  bool _drewOnce = false;
   bool _hopping = false;
   double? _hopStart;
   double _lastFrame = 0;
@@ -137,7 +138,10 @@ class _SlideBarState extends State<SlideBar> with PacedState {
     final grid = _grid;
     if (grid == null) return null;
     // A completed slide always runs, even if it scrolled out of view.
-    if (!_finishing && !isOnScreen) return PacedState.offScreenWait;
+    // So does the first drawing: a page may be about to slide in.
+    if (!_finishing && _drewOnce && !isOnScreen) {
+      return PacedState.offScreenWait;
+    }
 
     final step = math.min(0.05, (nowMs - _lastFrame) / 1000);
     _lastFrame = nowMs;
@@ -158,8 +162,9 @@ class _SlideBarState extends State<SlideBar> with PacedState {
           (since > slideFinishMs && seenFull) ||
           since > _longestFinishMs) {
         _runAction();
-        if (!mounted) return null;
-        fill = 0;
+        // The full bar stays until the next frame, so a page that slides
+        // away takes it along.
+        return mounted ? Duration.zero : null;
       }
     }
     var hop = 0.0;
@@ -183,6 +188,7 @@ class _SlideBarState extends State<SlideBar> with PacedState {
         fill: fill,
       );
       _dots.show(_pixels, grid.columns, grid.rows);
+      _drewOnce = true;
       if (fill >= 1) _drewFull = true;
     } else if (still) {
       return Duration.zero;
