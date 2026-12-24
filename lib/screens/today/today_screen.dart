@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/class_record.dart';
 import '../../models/today_class.dart';
 import '../../providers/attendance_provider.dart';
 import '../../theme/app_colors.dart';
@@ -11,10 +12,12 @@ import '../../utils/dates.dart';
 import '../../utils/dot_scene.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/dot_picture.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/headline.dart';
 import '../../widgets/line_row.dart';
 import '../../widgets/page_frame.dart';
 import '../../widgets/slide_bar.dart';
+import 'widgets/mark_actions.dart';
 
 class TodayScreen extends StatelessWidget {
   const TodayScreen({super.key, required this.isOpen, this.pictureKey});
@@ -25,25 +28,51 @@ class TodayScreen extends StatelessWidget {
 
   /// The colour of today's answer, also used by the tab bar.
   static DotTone toneOf(AttendanceProvider attendance) {
+    if (attendance.subjects.isEmpty) return DotTone.go;
     final focus = attendance.focused;
     if (focus == null) return DotTone.skip;
     return _answer(attendance, focus).canSkip ? DotTone.skip : DotTone.go;
   }
 
   static Answer _answer(AttendanceProvider attendance, TodayClass c) =>
-      todayAnswer(
-        c.subject.name,
-        attendance.resultForClass(c),
-        skipped: c.isSkipped,
-      );
+      c.isCancelled
+      ? cancelledAnswer(c.subject.name)
+      : todayAnswer(
+          c.subject.name,
+          attendance.resultForClass(c),
+          skipped: c.isSkipped,
+        );
 
   @override
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
 
     final focus = attendance.focused;
-    // The empty state is not designed yet. It comes in Phase 5.
-    if (focus == null) return const SizedBox.shrink();
+    if (attendance.subjects.isEmpty) {
+      return EmptyState.noSubjects(
+        context,
+        isOpen: isOpen,
+        pictureKey: pictureKey,
+      );
+    }
+    if (focus == null) {
+      final isHoliday = attendance.isHolidayToday;
+      return EmptyState(
+        topLeft: attendance.weekday,
+        line1: isHoliday ? "It's a holiday," : 'No classes today,',
+        line2: isHoliday ? 'nothing counts.' : 'nothing to skip.',
+        clip: DotClip.train,
+        tone: DotTone.skip,
+        isOpen: isOpen,
+        pictureKey: pictureKey,
+        button: isHoliday
+            ? AppButton.outlined(
+                'Undo',
+                onPressed: () => attendance.setHolidayToday(isHoliday: false),
+              )
+            : null,
+      );
+    }
 
     final answer = _answer(attendance, focus);
     final tone = toneOf(attendance);
@@ -77,14 +106,20 @@ class TodayScreen extends StatelessWidget {
               selected: c.slot.id == focus.slot.id,
               onTap: () => attendance.focusOn(c),
             ),
+          MarkActions(
+            onCancelled: focus.isCancelled
+                ? null
+                : () => attendance.mark(focus, ClassStatus.cancelled),
+            onHoliday: () => attendance.setHolidayToday(isHoliday: true),
+          ),
         ],
       ),
       bottom: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        child: focus.isSkipped
+        child: focus.isSkipped || focus.isCancelled
             ? AppButton.outlined(
                 'Undo',
-                onPressed: () => attendance.undoSkip(focus),
+                onPressed: () => attendance.undoMark(focus),
               )
             : SlideBar(
                 label: answer.canSkip

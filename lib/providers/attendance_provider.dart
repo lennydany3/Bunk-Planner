@@ -4,6 +4,7 @@ import '../config/app_constants.dart';
 import '../models/app_settings.dart';
 import '../models/attendance_book.dart';
 import '../models/class_record.dart';
+import '../models/class_slot.dart';
 import '../models/subject.dart';
 import '../models/timetable_setup.dart';
 import '../models/today_class.dart';
@@ -16,11 +17,14 @@ import '../utils/dot_scene.dart';
 import '../utils/semester_grid.dart' as grid;
 
 part 'days_off_choice.dart';
+part 'settings_changes.dart';
+part 'timetable_editing.dart';
 
 /// Attendance, days off and settings for every screen.
 ///
 /// Changes show at once and are then saved one after the other.
-class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
+class AttendanceProvider extends ChangeNotifier
+    with _SettingsChanges, _DaysOffChoice, _TimetableEditing {
   AttendanceProvider({
     required this._database,
     required this._settingsService,
@@ -30,6 +34,7 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
   });
 
   final AttendanceDatabase _database;
+  @override
   final SettingsService _settingsService;
   final DateTime Function() _clock;
 
@@ -48,13 +53,6 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
   int? _focusedSlot;
   Future<void> _writes = Future.value();
 
-  int get minimum => _settings.minimum;
-  bool get askAfterClass => _settings.askAfterClass;
-  bool get warnWhenLow => _settings.warnWhenLow;
-  bool get introDone => _settings.introDone;
-  String get personName => _settings.personName;
-  String get className => _settings.className;
-  DateTime? get semesterEnds => _settings.semesterEnds;
   List<Subject> get subjects => _book.subjects;
 
   /// Done once everything so far is saved.
@@ -68,6 +66,7 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
   }
 
   /// Counts the classes that ended since last time and moves to today.
+  @override
   void refresh() {
     final before = _today;
     _now = _clock();
@@ -94,6 +93,7 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
     if (evenIfEmpty || !change.isEmpty) notifyListeners();
   }
 
+  @override
   void _save(Future<void> Function() write) {
     _writes = _writes.then((_) => write()).catchError((
       Object error,
@@ -111,6 +111,13 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
   }
 
   // Today.
+
+  bool get isHolidayToday => _book.isHoliday(_today);
+
+  void setHolidayToday({required bool isHoliday}) {
+    setHoliday(_today, isHoliday: isHoliday);
+    refresh(); // Classes that ended meanwhile count again.
+  }
 
   String get weekday => shortWeekdayName(_today);
 
@@ -156,7 +163,8 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
 
   void skip(TodayClass c) => mark(c, ClassStatus.skipped);
 
-  void undoSkip(TodayClass c) {
+  /// Takes back a skip or a cancelled class.
+  void undoMark(TodayClass c) {
     if (schedule.isHeld(c.slot, _today, _now)) {
       mark(c, ClassStatus.attended);
     } else {
@@ -209,6 +217,21 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
     _apply(BookChange(records: [record]));
   }
 
+  /// The last class added by hand today, or null.
+  String? _lastAdded(Subject subject) {
+    final ids = [
+      for (final r in _book.records.values)
+        if (r.slotId == null && r.subjectId == subject.id && r.date == _today)
+          r.id,
+    ]..sort();
+    return ids.lastOrNull;
+  }
+
+  bool canUndoAdded(Subject subject) => _lastAdded(subject) != null;
+
+  void undoAdded(Subject subject) =>
+      _apply(BookChange(removedRecords: [?_lastAdded(subject)]));
+
   /// All subjects together.
   AttendanceResult get total {
     var attended = 0, held = 0;
@@ -227,32 +250,6 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
   ({SemesterScene scene, int hoursPerSquare}) get semester =>
       grid.semesterGrid(_book, now: _now, semesterEnds: semesterEnds);
 
-  // Settings.
-
-  void raiseMinimum() => _setMinimum(minimum + AppConstants.minimumStep);
-
-  void lowerMinimum() => _setMinimum(minimum - AppConstants.minimumStep);
-
-  void _setMinimum(int value) {
-    final next = value.clamp(
-      AppConstants.minimumLowest,
-      AppConstants.minimumHighest,
-    );
-    if (next != minimum) _change(_settings.copyWith(minimum: next));
-  }
-
-  void toggleAskAfterClass() =>
-      _change(_settings.copyWith(askAfterClass: !askAfterClass));
-
-  void toggleWarnWhenLow() =>
-      _change(_settings.copyWith(warnWhenLow: !warnWhenLow));
-
-  void _change(AppSettings settings) {
-    _settings = settings;
-    _save(() => _settingsService.save(settings));
-    notifyListeners();
-  }
-
   /// The app opens on Today from now on.
   void finishIntro() {
     if (_sample case final sample? when subjects.isEmpty) {
@@ -266,18 +263,11 @@ class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
     _book = AttendanceBook(subjects: setup.subjects, slots: setup.slots);
     _picked = {};
     _save(() => _database.saveTimetable(setup.subjects, setup.slots));
-    _change(
-      AppSettings(
-        minimum: minimum,
-        askAfterClass: askAfterClass,
-        warnWhenLow: warnWhenLow,
-        introDone: introDone,
-        semesterEnds: setup.semesterEnds,
-        personName: setup.personName,
-        className: setup.className,
-      ),
+    saveDetails(
+      personName: setup.personName,
+      className: setup.className,
+      semesterEnds: setup.semesterEnds,
     );
-    refresh();
   }
 
   /// Deletes the database, the settings and everything in memory.

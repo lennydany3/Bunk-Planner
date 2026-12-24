@@ -19,4 +19,5 @@ class TodayClass {
   final ClassStatus? status;
 
   bool get isSkipped => status == ClassStatus.skipped;
+  bool get isCancelled => status == ClassStatus.cancelled;
 }

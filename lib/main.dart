@@ -20,8 +20,10 @@ Future<void> main() async {
   final attendance = AttendanceProvider(
     database: AttendanceDatabase(),
     settingsService: SettingsService(),
-    // Sample data is for debug builds only.
-    sample: kDebugMode ? sampleTimetable : null,
+    // Only with `flutter run --dart-define=SAMPLE=true`, for an empty app.
+    sample: kDebugMode && const bool.fromEnvironment('SAMPLE')
+        ? sampleTimetable
+        : null,
   );
   await attendance.load();
   runApp(

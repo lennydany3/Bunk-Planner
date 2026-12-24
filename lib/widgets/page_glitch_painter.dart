@@ -105,7 +105,7 @@ class GlitchPainter extends SnapshotPainter {
       ...[0, 0, 0, 0, color.r * 255],
       ...[0, 0, 0, 0, color.g * 255],
       ...[0, 0, 0, 0, color.b * 255],
-      ...[0, 0, 0, 6, -200],
+      ...[0, 0, 0, 50, -50 * 40],
     ]);
     halves.draw(canvas, _halves!, paint);
     whole.draw(canvas, _whole!, paint);

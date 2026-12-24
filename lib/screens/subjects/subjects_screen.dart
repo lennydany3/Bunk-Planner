@@ -6,6 +6,7 @@ import '../../providers/attendance_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/answers.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/headline.dart';
 import '../../widgets/line_row.dart';
 import '../../widgets/page_frame.dart';
@@ -29,6 +30,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
   @override
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
+    if (attendance.subjects.isEmpty) return EmptyState.noSubjects(context);
     return PageFrame(
       headline: Row(
         children: [
@@ -68,6 +70,9 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                   SubjectDetails(
                     result: attendance.resultFor(subject),
                     numberKey: _number,
+                    onUndo: attendance.canUndoAdded(subject)
+                        ? () => attendance.undoAdded(subject)
+                        : null,
                     onAttended: () =>
                         attendance.addClass(subject, attended: true),
                     onMissed: () =>

@@ -30,6 +30,7 @@ class _HomeShellState extends State<HomeShell> {
     final tone = switch (_index) {
       0 => TodayScreen.toneOf(attendance),
       1 => DaysOffScreen.toneOf(attendance),
+      2 when attendance.subjects.isEmpty => DotTone.go,
       _ => DotTone.skip,
     };
     final tabs = [

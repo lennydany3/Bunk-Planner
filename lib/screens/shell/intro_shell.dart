@@ -1,9 +1,8 @@
 import 'package:flutter/widgets.dart';
-import 'package:provider/provider.dart';
 
 import '../../config/app_routes.dart';
 import '../../config/feature_flags.dart';
-import '../../providers/attendance_provider.dart';
+
 import '../../widgets/app_page.dart';
 import '../../widgets/page_glitch.dart';
 import '../add_timetable/add_timetable_screen.dart';
@@ -65,10 +64,7 @@ class _IntroShellState extends State<IntroShell>
 
   void _next() => _goTo(_index + 1);
 
-  void _finish() {
-    context.read<AttendanceProvider>().finishIntro();
-    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
-  }
+  void _typeIn() => Navigator.of(context).pushNamed(AppRoutes.editSubjects);
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +91,7 @@ class _IntroShellState extends State<IntroShell>
                     pictureKey: _picture,
                     onNext: _next,
                     onSkipIntro: () => _goTo(OnboardingScreen.steps),
-                    onFinish: _finish,
+                    onTypeIn: _typeIn,
                   ),
                 ),
               ),
@@ -130,14 +126,14 @@ class _IntroPage extends StatelessWidget {
     required this.pictureKey,
     required this.onNext,
     required this.onSkipIntro,
-    required this.onFinish,
+    required this.onTypeIn,
   });
 
   final _Page page;
   final Key pictureKey;
   final VoidCallback onNext;
   final VoidCallback onSkipIntro;
-  final VoidCallback onFinish;
+  final VoidCallback onTypeIn;
 
   @override
   Widget build(BuildContext context) => switch (page) {
@@ -154,7 +150,7 @@ class _IntroPage extends StatelessWidget {
     ),
     _Page.timetable => AddTimetableScreen(
       pictureKey: pictureKey,
-      onDone: onFinish,
+      onTypeIn: onTypeIn,
     ),
   };
 }

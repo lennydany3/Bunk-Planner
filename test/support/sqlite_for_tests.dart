@@ -42,11 +42,14 @@ Directory useSystemSqlite() {
         }
         return null;
       case 'query' || 'execute' || 'insert' || 'update':
-        return open[args['id']]!.run(
+        final connection = open[args['id']]!;
+        final rows = connection.run(
           args['sql']! as String,
           args['arguments'],
           wantsRows: method == 'query',
         );
+        // Like on a phone: an update answers with the number of rows.
+        return method == 'update' ? connection.changes : rows;
       default:
         throw MissingPluginException(method);
     }
@@ -111,6 +114,10 @@ final _bindText = _library
       Int32 Function(_Ptr, Int32, _Ptr, Int32, IntPtr),
       int Function(_Ptr, int, _Ptr, int, int)
     >('sqlite3_bind_text');
+final _changes = _library
+    .lookupFunction<Int32 Function(_Ptr), int Function(_Ptr)>(
+      'sqlite3_changes',
+    );
 final _columnCount = _library
     .lookupFunction<Int32 Function(_Ptr), int Function(_Ptr)>(
       'sqlite3_column_count',
@@ -164,6 +171,8 @@ class _Connection {
     code: 'sqlite_error',
     message: _fromC(_error(_db)),
   );
+
+  int get changes => _changes(_db);
 
   void close() => _close(_db);
 

@@ -7,6 +7,7 @@ import '../../../utils/dot_scene.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/dot_picture.dart';
 import '../../../widgets/line_row.dart';
+import '../../../widgets/text_action.dart';
 
 /// What opens under a subject: the skips left as a big number, the totals and
 /// two buttons to add a class.
@@ -16,12 +17,16 @@ class SubjectDetails extends StatelessWidget {
     required this.result,
     required this.onAttended,
     required this.onMissed,
+    this.onUndo,
     this.numberKey,
   });
 
   final AttendanceResult result;
   final VoidCallback onAttended;
   final VoidCallback onMissed;
+
+  /// Null when nothing was added today.
+  final VoidCallback? onUndo;
   final Key? numberKey;
 
   @override
@@ -73,6 +78,8 @@ class SubjectDetails extends StatelessWidget {
               ),
             ],
           ),
+          if (onUndo case final onUndo?)
+            TextAction('Undo last', underlined: true, onTap: onUndo),
         ],
       ),
     );

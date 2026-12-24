@@ -1,5 +1,7 @@
 import 'package:bunk_planner/config/app_routes.dart';
 import 'package:bunk_planner/widgets/dot_picture.dart';
+import 'package:bunk_planner/widgets/text_row.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
@@ -33,12 +35,11 @@ void main() {
     await run(tester, 400);
     samePicture();
     await tapText(tester, 'Type it in myself');
-    sees('Go to DBMS today,'); // 80% leaves no skips.
+    sees('What do you take?');
   });
 
   testWidgets('text and picture break up together', (tester) async {
     await startApp(tester, still: false);
-    var shot = 0;
     for (final (from, to, label) in [
       ('Can you skip it?', 'Skipped too much?', 'Slide to continue'),
       ('Skipped too much?', 'Going home?', 'Slide to continue'),
@@ -54,10 +55,6 @@ void main() {
       expect(tester.getTopLeft(find.text(to)).dx, 20);
       expect(find.byType(DotPicture), findsOneWidget);
       expect(tester.getTopLeft(find.byType(DotPicture)).dx, 0);
-      if (const bool.hasEnvironment('SHOTS')) {
-        await expectGolden(tester, 'tmp_$shot');
-        shot++;
-      }
       await run(tester, 700);
       expect(find.text(from), findsNothing);
       expect(tester.getTopLeft(find.text(to)).dx, 20);
@@ -197,5 +194,176 @@ void main() {
       isSemantics(isButton: true, isSelected: true, hasTapAction: true),
     );
     expect(find.bySemanticsLabel('A scooter on an open road'), findsOneWidget);
+  });
+
+  Future<void> type(WidgetTester tester, String row, String text) async {
+    await tester.enterText(
+      find.descendant(
+        of: find.ancestor(of: find.text(row), matching: find.byType(TextRow)),
+        matching: find.byType(EditableText),
+      ),
+      text,
+    );
+    await run(tester, 60);
+  }
+
+  testWidgets('typing in a timetable from the intro to Today', (tester) async {
+    final attendance = await startApp(tester, empty: true);
+    await tapText(tester, 'Skip intro');
+    await tapText(tester, 'Continue without account');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Type it in myself');
+
+    await tapText(tester, 'Add subject');
+    await tapText(tester, 'Save');
+    sees('Give it a name.');
+    await type(tester, 'Name', ' Physics ');
+    await type(tester, 'Hours attended', '50');
+    await type(tester, 'Hours held', '49');
+    sees("You can't attend more than were held.");
+    await tapText(tester, 'Save');
+    sees('Hours held'); // Still here.
+    await type(tester, 'Hours attended', '39');
+    sees('79.6%, 3 left');
+    await tapText(tester, 'Save');
+    sees('no classes');
+
+    await tapText(tester, 'Add subject');
+    await type(tester, 'Name', 'physics');
+    await tapText(tester, 'Save');
+    sees('You already have that one.');
+    await type(tester, 'Name', 'Lab');
+    await tester.tap(find.bySemanticsLabel('Hours per class, more'));
+    await tapText(tester, 'Save');
+
+    await tapText(tester, 'Continue');
+    sees('When are they?');
+    await tapText(tester, 'Tuesday');
+    await tapText(tester, 'Add class');
+    sees('9:00 am');
+    sees('60 min');
+    for (var i = 0; i < 12; i++) {
+      await tester.tap(find.bySemanticsLabel('Starts, more'));
+    }
+    await run(tester, 60);
+    sees('10:00 am');
+    await tapText(tester, 'Save');
+    await tapText(tester, 'Add class');
+    sees('11:00 am'); // Straight after the class before.
+    await tester.tap(find.bySemanticsLabel('Subject, more'));
+    await run(tester, 60);
+    sees('120 min'); // Two hours for the lab.
+    await tapText(tester, 'Save');
+    await tapText(tester, 'Done');
+    sees('2 classes');
+
+    await tapText(tester, 'Continue');
+    await type(tester, 'Name', 'Asha');
+    expect(find.text('not set'), findsNWidgets(2));
+    await tester.tap(find.bySemanticsLabel('Last month, more'));
+    await run(tester, 60);
+    sees('Jul 2026');
+    await tester.tap(find.bySemanticsLabel('Last day, less'));
+    await run(tester, 60);
+    sees('Thu 30 Jul');
+    await tapText(tester, 'Done');
+
+    sees('Skip Physics today,');
+    sees('3 skips left.');
+    sees('Lab');
+    expect(attendance.introDone, true);
+    expect(attendance.personName, 'Asha');
+    expect(attendance.semesterEnds, DateTime.utc(2026, 7, 30));
+  });
+
+  testWidgets('holding a stepper keeps it going', (tester) async {
+    await startApp(tester, route: AppRoutes.editDetails);
+    sees('Thu 30 Apr');
+    final hold = await tester.startGesture(
+      tester.getCenter(find.bySemanticsLabel('Last day, more')),
+    );
+    await run(tester, 1500);
+    await hold.up();
+    await run(tester, 60);
+    expect(find.text('Thu 30 Apr'), findsNothing);
+    expect(find.text('May 2026'), findsOneWidget);
+    final value = find.textContaining('May').evaluate().length;
+    await run(tester, 500);
+    expect(find.textContaining('May').evaluate().length, value);
+  });
+
+  testWidgets('editing and removing from Profile', (tester) async {
+    await startApp(tester, route: AppRoutes.home, introDone: true);
+    await tapText(tester, 'Profile');
+    await tapText(tester, 'Edit subjects');
+    await tapText(tester, 'OS');
+    sees('72.9%, attend 4');
+    await tapText(tester, 'Remove');
+    await tapText(tester, 'Tap to confirm');
+    expect(find.text('OS'), findsNothing);
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Tuesday');
+    await tapText(tester, 'Maths');
+    await tapText(tester, 'Remove');
+    await tapText(tester, 'Tap to confirm');
+    await tapText(tester, 'Done');
+    sees('2 classes');
+    await tapText(tester, 'Done');
+    sees('4'); // Subjects on the Profile tile.
+    await tapText(tester, 'Today');
+    expect(find.text('Maths'), findsNothing);
+    expect(find.text('OS'), findsNothing);
+  });
+
+  testWidgets('a cancelled class and a holiday, with undo', (tester) async {
+    final attendance = await startApp(tester, route: AppRoutes.home);
+    await tapText(tester, 'Class cancelled');
+    sees('DBMS is cancelled,');
+    sees('cancelled');
+    expect(find.text('Class cancelled'), findsNothing);
+    await tapText(tester, 'Undo');
+    sees('Skip DBMS today,');
+    await tapText(tester, 'Holiday today');
+    sees("It's a holiday,");
+    sees('nothing counts.');
+    expect(attendance.isHolidayToday, true);
+    await tapText(tester, 'Undo');
+    sees('Skip DBMS today,');
+  });
+
+  testWidgets('undo last', (tester) async {
+    await startApp(tester, route: AppRoutes.home);
+    await tapText(tester, 'Subjects');
+    expect(find.text('Undo last'), findsNothing);
+    await tapText(tester, '+1 missed');
+    await tapText(tester, '+1 attended');
+    sees('40 of 51 attended');
+    await tapText(tester, 'Undo last');
+    sees('39 of 50 attended');
+    await tapText(tester, 'Undo last');
+    sees('39 of 49 attended');
+    expect(find.text('Undo last'), findsNothing);
+  });
+
+  testWidgets('without subjects every tab says what to do', (tester) async {
+    await startApp(tester, route: AppRoutes.home, empty: true, introDone: true);
+    sees('Nothing here yet,');
+    for (final tab in ['Days off', 'Subjects']) {
+      await tapText(tester, tab);
+      sees('Nothing here yet,');
+    }
+    await tapText(tester, 'Add classes');
+    sees('What do you take?');
+  });
+
+  testWidgets('no classes today', (tester) async {
+    final attendance = await startApp(tester, route: AppRoutes.home);
+    for (final slot in attendance.classesOn(DateTime.tuesday)) {
+      attendance.removeClass(slot);
+    }
+    await run(tester, 100);
+    sees('No classes today,');
+    sees('nothing to skip.');
+    expect(find.text('Undo'), findsNothing);
   });
 }

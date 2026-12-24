@@ -45,11 +45,12 @@ class _ProfileMoreScreenState extends State<ProfileMoreScreen> {
     final signedIn = attendance.signedIn;
     final ends = attendance.semesterEnds;
     void logIn() => _open(AppRoutes.login);
+    void openDetails() => _open(AppRoutes.editDetails);
 
-    // Rows without an action open screens that are not designed yet.
+    // Help has no screen yet.
     final rows = <(String, String, VoidCallback?)>[
-      ('Your details', attendance.personName, null),
-      ('Semester ends', ends == null ? '' : dayAndMonth(ends), null),
+      ('Your details', attendance.personName, openDetails),
+      ('Semester ends', ends == null ? '' : dayAndMonth(ends), openDetails),
       (
         'Share timetable',
         'QR code',

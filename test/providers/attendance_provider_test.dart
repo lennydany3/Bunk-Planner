@@ -6,6 +6,7 @@ import 'package:bunk_planner/providers/attendance_provider.dart';
 import 'package:bunk_planner/services/attendance_database.dart';
 import 'package:bunk_planner/services/settings_service.dart';
 import 'package:bunk_planner/utils/attendance_calculator.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -48,7 +49,16 @@ void main() {
 
   // A Tuesday with DBMS 10 to 11, Maths 11 to 12, OS 1 to 2, ML Lab 2 to 4.
   setUp(() async {
+    // The app reports a failed save and carries on. Here it fails the test.
+    final failedSaves = <Object>[];
+    final report = FlutterError.onError;
+    FlutterError.onError = (details) => failedSaves.add(details.exception);
     useSystemSqlite();
+    addTearDown(() async {
+      await attendance.saved;
+      FlutterError.onError = report;
+      expect(failedSaves, isEmpty);
+    });
     SharedPreferences.setMockInitialValues({});
     now = DateTime(2026, 3, 24, 9);
     await open();
@@ -62,7 +72,7 @@ void main() {
     expect(attendance.focused!.isSkipped, true);
     await restart();
     expect(hours('DBMS'), (39, 50));
-    attendance.undoSkip(attendance.today.first);
+    attendance.undoMark(attendance.today.first);
     expect(hours('DBMS'), (39, 49));
     await restart();
     expect(hours('DBMS'), (39, 49));
@@ -90,7 +100,7 @@ void main() {
     expect(attendance.resultForClass(dbms).skipsLeft, 3);
     attendance.skip(dbms);
     expect(hours('DBMS'), (39, 50));
-    attendance.undoSkip(attendance.today.first);
+    attendance.undoMark(attendance.today.first);
     expect(hours('DBMS'), (40, 50));
   });
 
@@ -150,7 +160,7 @@ void main() {
     // A class from before can still be marked, and undo restores it.
     attendance.skip(attendance.today.first);
     expect(hours('DBMS'), (39, 50));
-    attendance.undoSkip(attendance.today.first);
+    attendance.undoMark(attendance.today.first);
     expect(hours('DBMS'), (39, 49));
   });
 
@@ -232,7 +242,7 @@ void main() {
       goTo(DateTime(2026, 3, 26, 7));
       expect(attendance.today.every((c) => c.isSkipped), true);
       expect(hours('Networks'), (45, 52));
-      attendance.undoSkip(attendance.today.first); // Going to DBMS after all.
+      attendance.undoMark(attendance.today.first); // Going to DBMS after all.
       await restart();
       expect(attendance.today.first.isSkipped, false);
       goTo(DateTime(2026, 3, 26, 18));
@@ -296,6 +306,136 @@ void main() {
     expect(grid.hoursPerSquare, 2);
     expect(grid.scene.total, 161);
     expect(grid.scene.held, 114);
+  });
+
+  test('undoing a holiday counts the classes that ended meanwhile', () {
+    attendance.setHolidayToday(isHoliday: true);
+    goTo(DateTime(2026, 3, 24, 18));
+    expect(hours('DBMS'), (39, 49));
+    attendance.setHolidayToday(isHoliday: false);
+    expect(hours('DBMS'), (40, 50));
+  });
+
+  group('editing', () {
+    Subject named(String name) =>
+        attendance.subjects.firstWhere((s) => s.name == name);
+
+    test('new totals keep the records, a new name too', () async {
+      goTo(DateTime(2026, 3, 24, 18)); // One more of everything today.
+      expect(hours('DBMS'), (40, 50));
+      attendance.saveSubject(
+        old: named('DBMS'),
+        name: 'Databases',
+        attended: 45,
+        held: 55,
+        hoursPerClass: 1,
+      );
+      expect(hours('Databases'), (45, 55));
+      expect(attendance.today.first.status, ClassStatus.attended);
+      await restart();
+      expect(hours('Databases'), (45, 55));
+      expect(attendance.today.first.status, ClassStatus.attended);
+      expect(attendance.subjects.first.name, 'Databases');
+    });
+
+    test('totals below what is recorded win', () async {
+      goTo(DateTime(2026, 3, 27, 18));
+      expect(hours('Maths'), (36, 45));
+      attendance.saveSubject(
+        old: named('Maths'),
+        name: 'Maths',
+        attended: 2,
+        held: 3,
+        hoursPerClass: 1,
+      );
+      expect(hours('Maths'), (2, 3));
+      attendance.refresh(); // Today's classes are not counted again.
+      await restart();
+      expect(hours('Maths'), (2, 3));
+      goTo(DateTime(2026, 3, 31, 18)); // Next Tuesday.
+      expect(hours('Maths'), (3, 4));
+    });
+
+    test('longer classes count from now on', () {
+      goTo(DateTime(2026, 3, 24, 18));
+      final (attended, held) = hours('DBMS');
+      attendance.saveSubject(
+        old: named('DBMS'),
+        name: 'DBMS',
+        attended: attended,
+        held: held,
+        hoursPerClass: 2,
+      );
+      expect(hours('DBMS'), (40, 50));
+      goTo(DateTime(2026, 3, 25, 18));
+      expect(hours('DBMS'), (42, 52));
+    });
+
+    test('a removed subject takes its classes along', () async {
+      attendance.skip(attendance.today.first);
+      attendance.removeSubject(named('DBMS'));
+      expect(attendance.today, hasLength(3));
+      await restart();
+      expect(attendance.subjects, hasLength(4));
+      expect(attendance.today, hasLength(3));
+      expect(attendance.total.held, 174);
+    });
+
+    test('moving or removing a class leaves the past alone', () async {
+      goTo(DateTime(2026, 3, 24, 18));
+      final dbms = attendance.classesOn(DateTime.tuesday).first;
+      attendance.saveClass(
+        old: dbms,
+        subject: named('DBMS'),
+        weekday: DateTime.monday,
+        startMinute: 600,
+        endMinute: 660,
+      );
+      expect(hours('DBMS'), (40, 50));
+      await restart();
+      expect(hours('DBMS'), (40, 50));
+      expect(attendance.classesOn(DateTime.tuesday), hasLength(3));
+      final maths = attendance.classesOn(DateTime.tuesday).first;
+      attendance.removeClass(maths);
+      expect(hours('Maths'), (32, 41));
+      goTo(DateTime(2026, 3, 30, 18)); // Monday.
+      expect(hours('DBMS'), (44, 54)); // Tue, Wed, Thu, Fri, Mon.
+    });
+
+    test('removing a class skipped ahead of time takes the skip back', () {
+      attendance.skip(attendance.today.first);
+      attendance.removeClass(attendance.classesOn(DateTime.tuesday).first);
+      expect(hours('DBMS'), (39, 49));
+    });
+
+    test('a class added during the day counts once it ends', () {
+      goTo(DateTime(2026, 3, 24, 16, 30));
+      attendance.saveClass(
+        subject: named('Networks'),
+        weekday: DateTime.tuesday,
+        startMinute: 15 * 60, // Already over.
+        endMinute: 16 * 60,
+      );
+      attendance.saveClass(
+        subject: named('Networks'),
+        weekday: DateTime.tuesday,
+        startMinute: 16 * 60,
+        endMinute: 17 * 60,
+      );
+      goTo(DateTime(2026, 3, 24, 18));
+      expect(hours('Networks'), (45, 51));
+    });
+
+    test('undo last only takes back what was added today', () async {
+      final dbms = attendance.subjects.first;
+      attendance.addClass(dbms, attended: false);
+      attendance.addClass(dbms, attended: true);
+      await restart();
+      attendance.undoAdded(attendance.subjects.first);
+      expect(hours('DBMS'), (39, 50));
+      goTo(DateTime(2026, 3, 25, 8));
+      expect(attendance.canUndoAdded(attendance.subjects.first), false);
+    });
   });
 
   test('delete data really deletes everything', () async {

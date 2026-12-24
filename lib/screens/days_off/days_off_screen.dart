@@ -11,6 +11,7 @@ import '../../utils/dates.dart';
 import '../../utils/dot_scene.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/dot_picture.dart';
+import '../../widgets/empty_state.dart';
 import '../../widgets/headline.dart';
 import '../../widgets/line_row.dart';
 import '../../widgets/page_frame.dart';
@@ -25,13 +26,21 @@ class DaysOffScreen extends StatelessWidget {
 
   /// The colour of the answer, also used by the tab bar.
   static DotTone toneOf(AttendanceProvider attendance) =>
-      attendance.daysOff.outcome == DaysOffOutcome.belowMinimum
+      attendance.subjects.isEmpty ||
+          attendance.daysOff.outcome == DaysOffOutcome.belowMinimum
       ? DotTone.go
       : DotTone.skip;
 
   @override
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
+    if (attendance.subjects.isEmpty) {
+      return EmptyState.noSubjects(
+        context,
+        isOpen: isOpen,
+        pictureKey: pictureKey,
+      );
+    }
     final days = attendance.comingDays;
     final shortNames = [for (final day in days) shortWeekdayName(day)];
     final picked = attendance.pickedDays;

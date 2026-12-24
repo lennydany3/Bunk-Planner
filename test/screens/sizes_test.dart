@@ -20,27 +20,8 @@ void main() {
   for (final (size, scale, ratio, insets) in phones) {
     final phone = '${size.width.round()} x ${size.height.round()}, text $scale';
 
-    void check(WidgetTester tester, String page) {
-      expect(tester.takeException(), null, reason: '$page overflows');
-      for (final text in tester.renderObjectList<RenderParagraph>(
-        find.byType(RichText),
-      )) {
-        final reason = '$page cuts off "${text.text.toPlainText()}"';
-        expect(text.didExceedMaxLines, false, reason: reason);
-      }
-      final targets = find.byType(TapTarget).hitTestable();
-      expect(targets, findsWidgets, reason: page);
-      for (final element in targets.evaluate()) {
-        final box = element.renderObject! as RenderBox;
-        final area = box.localToGlobal(Offset.zero) & box.size;
-        final label = (element.widget as TapTarget).semanticLabel;
-        final reason = '$page: $label at $area';
-        expect(area.left, greaterThanOrEqualTo(0), reason: reason);
-        expect(area.right, lessThanOrEqualTo(size.width), reason: reason);
-        expect(area.width, greaterThanOrEqualTo(44), reason: reason);
-        expect(area.height, greaterThanOrEqualTo(44), reason: reason);
-      }
-    }
+    void check(WidgetTester tester, String page) =>
+        checkPage(tester, size, page);
 
     void expectReachable(String text, String page) =>
         expect(find.text(text).hitTestable(), findsOneWidget, reason: page);
@@ -112,6 +93,45 @@ void main() {
     });
   }
 
+  for (final (size, scale, ratio, insets) in phones) {
+    testWidgets(
+      'editing at ${size.width.round()} x ${size.height.round()}, text $scale',
+      (tester) async {
+        Future<void> open(String route) => startApp(
+          tester,
+          route: route,
+          size: size,
+          textScale: scale,
+          pixelRatio: ratio,
+          insets: insets,
+        );
+        Future<void> show(String text) async {
+          await tester.ensureVisible(find.text(text));
+          await tapText(tester, text);
+          checkPage(tester, size, 'after $text');
+        }
+
+        await open(AppRoutes.editSubjects);
+        checkPage(tester, size, 'subjects');
+        await show('ML Lab');
+        // With the keyboard open.
+        tester.view.viewInsets = FakeViewPadding(bottom: 280 * ratio);
+        await run(tester, 100);
+        expect(tester.takeException(), null);
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await run(tester, 100);
+        await show('Remove');
+        await show('< Back');
+        await show('Continue');
+        await show('Tuesday');
+        await show('ML Lab');
+        await show('Save');
+        await show('Done');
+        await show('Continue');
+      },
+    );
+  }
+
   testWidgets('no data does not crash any tab', (tester) async {
     await startApp(tester, route: AppRoutes.home, empty: true);
     for (final tab in ['Days off', 'Subjects', 'Profile', 'Today']) {
@@ -119,4 +139,27 @@ void main() {
       expect(tester.takeException(), null, reason: tab);
     }
   });
+}
+
+/// Nothing overflows or is cut off, and everything can be tapped.
+void checkPage(WidgetTester tester, Size size, String page) {
+  expect(tester.takeException(), null, reason: '$page overflows');
+  for (final text in tester.renderObjectList<RenderParagraph>(
+    find.byType(RichText),
+  )) {
+    final reason = '$page cuts off "${text.text.toPlainText()}"';
+    expect(text.didExceedMaxLines, false, reason: reason);
+  }
+  final targets = find.byType(TapTarget).hitTestable();
+  expect(targets, findsWidgets, reason: page);
+  for (final element in targets.evaluate()) {
+    final box = element.renderObject! as RenderBox;
+    final area = box.localToGlobal(Offset.zero) & box.size;
+    final label = (element.widget as TapTarget).semanticLabel;
+    final reason = '$page: $label at $area';
+    expect(area.left, greaterThanOrEqualTo(0), reason: reason);
+    expect(area.right, lessThanOrEqualTo(size.width), reason: reason);
+    expect(area.width, greaterThanOrEqualTo(44), reason: reason);
+    expect(area.height, greaterThanOrEqualTo(44), reason: reason);
+  }
 }

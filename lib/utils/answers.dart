@@ -51,6 +51,14 @@ Answer todayAnswer(
   };
 }
 
+/// The answer for a class that does not take place.
+Answer cancelledAnswer(String subject) => (
+  line1: '$subject is cancelled,',
+  line2: "it doesn't count.",
+  clip: DotClip.train,
+  canSkip: true,
+);
+
 String _skipsLeft(int n) => n == 1 ? '1 skip left.' : '$n skips left.';
 
 /// The status in the class list on Today.

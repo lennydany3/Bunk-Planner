@@ -87,6 +87,23 @@ class AttendanceDatabase {
     );
   }
 
+  static Map<String, Object?> _subjectRow(Subject subject) => {
+    'id': subject.id,
+    'name': subject.name,
+    'start_attended': subject.startAttended,
+    'start_held': subject.startHeld,
+    'hours_per_class': subject.hoursPerClass,
+  };
+
+  static Map<String, Object?> _slotRow(ClassSlot slot) => {
+    'id': slot.id,
+    'subject_id': slot.subjectId,
+    'weekday': slot.weekday,
+    'start_minute': slot.startMinute,
+    'end_minute': slot.endMinute,
+    'added_at': slot.addedAt.toIso8601String(),
+  };
+
   /// Replaces all subjects and weekly classes. Records go with them.
   Future<void> saveTimetable(
     List<Subject> subjects,
@@ -96,24 +113,10 @@ class AttendanceDatabase {
     await db.transaction((txn) async {
       final batch = txn.batch()..delete('subjects');
       for (final (i, subject) in subjects.indexed) {
-        batch.insert('subjects', {
-          'id': subject.id,
-          'name': subject.name,
-          'start_attended': subject.startAttended,
-          'start_held': subject.startHeld,
-          'hours_per_class': subject.hoursPerClass,
-          'position': i,
-        });
+        batch.insert('subjects', {..._subjectRow(subject), 'position': i});
       }
       for (final slot in slots) {
-        batch.insert('slots', {
-          'id': slot.id,
-          'subject_id': slot.subjectId,
-          'weekday': slot.weekday,
-          'start_minute': slot.startMinute,
-          'end_minute': slot.endMinute,
-          'added_at': slot.addedAt.toIso8601String(),
-        });
+        batch.insert('slots', _slotRow(slot));
       }
       await batch.commit(noResult: true);
     });
@@ -122,7 +125,34 @@ class AttendanceDatabase {
   Future<void> apply(BookChange change) async {
     final db = await _database;
     await db.transaction((txn) async {
+      for (final id in change.removedSubjects) {
+        await txn.delete('subjects', where: 'id = ?', whereArgs: [id]);
+      }
+      for (final subject in change.subjects) {
+        // Not a replace: that would take the subject's records along.
+        final row = _subjectRow(subject);
+        final changed = await txn.update(
+          'subjects',
+          row,
+          where: 'id = ?',
+          whereArgs: [subject.id],
+        );
+        // Ids only go up, so they also give the order.
+        if (changed == 0) {
+          await txn.insert('subjects', {...row, 'position': subject.id});
+        }
+      }
       final batch = txn.batch();
+      for (final id in change.removedSlots) {
+        batch.delete('slots', where: 'id = ?', whereArgs: [id]);
+      }
+      for (final slot in change.slots) {
+        batch.insert(
+          'slots',
+          _slotRow(slot),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
       for (final id in change.removedRecords) {
         batch.delete('records', where: 'id = ?', whereArgs: [id]);
       }

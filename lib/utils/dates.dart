@@ -41,12 +41,29 @@ const _months = [
   'Dec',
 ];
 
-String weekdayName(DateTime date) => _weekdays[date.weekday - 1];
+/// 1 is Monday.
+String nameOfWeekday(int weekday) => _weekdays[weekday - 1];
+
+String shortNameOfWeekday(int weekday) =>
+    nameOfWeekday(weekday).substring(0, 3);
+
+String weekdayName(DateTime date) => nameOfWeekday(date.weekday);
 
 String shortWeekdayName(DateTime date) => weekdayName(date).substring(0, 3);
 
 /// For example `30 Apr`.
 String dayAndMonth(DateTime date) => '${date.day} ${_months[date.month - 1]}';
+
+/// For example `Apr 2027`.
+String monthAndYear(DateTime date) => '${_months[date.month - 1]} ${date.year}';
+
+/// The same day in another month, or its last day if that is earlier.
+DateTime addMonths(DateTime date, int months) {
+  final last = DateTime.utc(date.year, date.month + months + 1, 0);
+  return date.day >= last.day
+      ? last
+      : DateTime.utc(date.year, date.month + months, date.day);
+}
 
 /// Minutes after midnight on a 12 hour clock, for example `1:00`.
 String clockTime(int minute) {

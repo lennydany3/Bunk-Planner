@@ -1,8 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import '../screens/add_timetable/add_timetable_screen.dart';
+import '../models/class_slot.dart';
+import '../models/subject.dart';
 import '../screens/dot_check/dot_check_screen.dart';
+import '../screens/edit_class/edit_class_screen.dart';
+import '../screens/edit_day/edit_day_screen.dart';
+import '../screens/edit_details/edit_details_screen.dart';
+import '../screens/edit_subject/edit_subject_screen.dart';
+import '../screens/edit_subjects/edit_subjects_screen.dart';
+import '../screens/edit_week/edit_week_screen.dart';
 import '../screens/login/login_screen.dart';
 import '../screens/profile_more/profile_more_screen.dart';
 import '../screens/share/share_screen.dart';
@@ -21,9 +28,22 @@ abstract final class AppRoutes {
   static const share = '/share';
   static const profileMore = '/profile/more';
 
-  /// Opened from Profile. The intro has its own copy of these pages.
+  /// Opened from Profile. The intro has its own copy of this page.
   static const login = '/login';
-  static const addTimetable = '/add-timetable';
+
+  // Entering and changing the timetable.
+  static const editSubjects = '/edit/subjects';
+
+  /// Takes the subject, or null for a new one.
+  static const editSubject = '/edit/subject';
+  static const editWeek = '/edit/week';
+
+  /// Takes the weekday, where 1 is Monday.
+  static const editDay = '/edit/day';
+
+  /// Takes `({int weekday, ClassSlot? slot})`.
+  static const editClass = '/edit/class';
+  static const editDetails = '/edit/details';
 
   /// Temporary. Open with `flutter run --route=/debug/dots`.
   static const dotCheck = '/debug/dots';
@@ -37,8 +57,16 @@ abstract final class AppRoutes {
     profileMore: (_, _) => const ProfileMoreScreen(),
     login: (context, _) =>
         AppPage(child: LoginScreen(onDone: Navigator.of(context).pop)),
-    addTimetable: (context, _) =>
-        AppPage(child: AddTimetableScreen(onDone: Navigator.of(context).pop)),
+    editSubjects: (_, _) => const EditSubjectsScreen(),
+    editSubject: (_, subject) =>
+        EditSubjectScreen(subject: subject as Subject?),
+    editWeek: (_, _) => const EditWeekScreen(),
+    editDay: (_, weekday) => EditDayScreen(weekday: weekday! as int),
+    editClass: (_, arguments) {
+      final (:weekday, :slot) = arguments! as ({int weekday, ClassSlot? slot});
+      return EditClassScreen(weekday: weekday, slot: slot);
+    },
+    editDetails: (_, _) => const EditDetailsScreen(),
     if (kDebugMode) dotCheck: (_, _) => const DotCheckScreen(),
   };
 

@@ -3,9 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../config/app_routes.dart';
 import '../../../providers/attendance_provider.dart';
-import '../../../theme/app_colors.dart';
-import '../../../theme/app_text_styles.dart';
-import '../../../widgets/tap_target.dart';
+import '../../../widgets/stepper_button.dart';
 import 'profile_tile.dart';
 
 /// The four tiles under the semester grid.
@@ -27,12 +25,12 @@ class ProfileTiles extends StatelessWidget {
                 label: 'Minimum',
                 trailing: Row(
                   children: [
-                    _Stepper(
+                    StepperButton(
                       '-',
                       semanticLabel: 'Lower the minimum',
                       onTap: attendance.lowerMinimum,
                     ),
-                    _Stepper(
+                    StepperButton(
                       '+',
                       semanticLabel: 'Raise the minimum',
                       onTap: attendance.raiseMinimum,
@@ -65,37 +63,12 @@ class ProfileTiles extends StatelessWidget {
                 value: '${attendance.subjects.length}',
                 label: 'Edit subjects',
                 onTap: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.addTimetable),
+                    Navigator.of(context).pushNamed(AppRoutes.editSubjects),
               ),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _Stepper extends StatelessWidget {
-  const _Stepper(this.text, {required this.semanticLabel, required this.onTap});
-
-  final String text;
-  final String semanticLabel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return TapTarget(
-      semanticLabel: semanticLabel,
-      onActivate: onTap,
-      child: SizedBox.square(
-        dimension: 44,
-        child: Center(
-          child: Text(
-            text,
-            style: AppTextStyles.stepper.copyWith(color: AppColors.white),
-          ),
-        ),
-      ),
     );
   }
 }

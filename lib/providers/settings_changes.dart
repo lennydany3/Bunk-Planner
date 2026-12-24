@@ -1,0 +1,60 @@
+part of 'attendance_provider.dart';
+
+/// The minimum, the switches and the details of the person.
+mixin _SettingsChanges on ChangeNotifier {
+  abstract AppSettings _settings;
+  SettingsService get _settingsService;
+  void _save(Future<void> Function() write);
+  void refresh();
+
+  int get minimum => _settings.minimum;
+  bool get askAfterClass => _settings.askAfterClass;
+  bool get warnWhenLow => _settings.warnWhenLow;
+  bool get introDone => _settings.introDone;
+  String get personName => _settings.personName;
+  String get className => _settings.className;
+  DateTime? get semesterEnds => _settings.semesterEnds;
+
+  void saveDetails({
+    required String personName,
+    required String className,
+    required DateTime? semesterEnds,
+  }) {
+    _change(
+      AppSettings(
+        minimum: minimum,
+        askAfterClass: askAfterClass,
+        warnWhenLow: warnWhenLow,
+        introDone: introDone,
+        personName: personName.trim(),
+        className: className.trim(),
+        semesterEnds: semesterEnds,
+      ),
+    );
+    refresh();
+  }
+
+  void raiseMinimum() => _setMinimum(minimum + AppConstants.minimumStep);
+
+  void lowerMinimum() => _setMinimum(minimum - AppConstants.minimumStep);
+
+  void _setMinimum(int value) {
+    final next = value.clamp(
+      AppConstants.minimumLowest,
+      AppConstants.minimumHighest,
+    );
+    if (next != minimum) _change(_settings.copyWith(minimum: next));
+  }
+
+  void toggleAskAfterClass() =>
+      _change(_settings.copyWith(askAfterClass: !askAfterClass));
+
+  void toggleWarnWhenLow() =>
+      _change(_settings.copyWith(warnWhenLow: !warnWhenLow));
+
+  void _change(AppSettings settings) {
+    _settings = settings;
+    _save(() => _settingsService.save(settings));
+    notifyListeners();
+  }
+}

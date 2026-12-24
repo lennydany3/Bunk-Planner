@@ -32,6 +32,7 @@ Future<AttendanceProvider> startApp(
   bool still = true,
   bool signedIn = false,
   bool empty = false,
+  bool introDone = false,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -67,8 +68,9 @@ Future<AttendanceProvider> startApp(
     database: FakeDatabase(empty ? null : setup),
     settingsService: FakeSettings(
       empty
-          ? const AppSettings()
+          ? AppSettings(introDone: introDone)
           : AppSettings(
+              introDone: introDone,
               personName: setup.personName,
               className: setup.className,
               semesterEnds: setup.semesterEnds,

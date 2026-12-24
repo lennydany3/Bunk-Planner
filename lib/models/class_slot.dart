@@ -23,4 +23,13 @@ class ClassSlot {
 
   /// Classes that ended before this are part of the starting numbers.
   final DateTime addedAt;
+
+  ClassSlot copyWith({required DateTime addedAt}) => ClassSlot(
+    id: id,
+    subjectId: subjectId,
+    weekday: weekday,
+    startMinute: startMinute,
+    endMinute: endMinute,
+    addedAt: addedAt,
+  );
 }

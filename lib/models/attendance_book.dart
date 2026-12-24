@@ -7,11 +7,13 @@ enum DayMark { dayOff, holiday }
 /// Everything in the database, held in memory while the app runs.
 class AttendanceBook {
   AttendanceBook({
-    this.subjects = const [],
-    this.slots = const [],
+    List<Subject> subjects = const [],
+    List<ClassSlot> slots = const [],
     Map<String, ClassRecord>? records,
     Map<DateTime, DayMark>? dayMarks,
-  }) : records = records ?? {},
+  }) : subjects = [...subjects],
+       slots = [...slots],
+       records = records ?? {},
        dayMarks = dayMarks ?? {};
 
   final List<Subject> subjects;
@@ -28,6 +30,20 @@ class AttendanceBook {
   bool isHoliday(DateTime date) => dayMarks[date] == DayMark.holiday;
 
   void apply(BookChange change) {
+    for (final id in change.removedSubjects) {
+      subjects.removeWhere((s) => s.id == id);
+      slots.removeWhere((slot) => slot.subjectId == id);
+      records.removeWhere((_, record) => record.subjectId == id);
+    }
+    for (final subject in change.subjects) {
+      final i = subjects.indexWhere((s) => s.id == subject.id);
+      i < 0 ? subjects.add(subject) : subjects[i] = subject;
+    }
+    slots.removeWhere((slot) => change.removedSlots.contains(slot.id));
+    for (final slot in change.slots) {
+      final i = slots.indexWhere((s) => s.id == slot.id);
+      i < 0 ? slots.add(slot) : slots[i] = slot;
+    }
     change.removedRecords.forEach(records.remove);
     for (final record in change.records) {
       records[record.id] = record;
@@ -40,11 +56,22 @@ class AttendanceBook {
 /// Changes that are saved together or not at all.
 class BookChange {
   const BookChange({
+    this.subjects = const [],
+    this.removedSubjects = const [],
+    this.slots = const [],
+    this.removedSlots = const [],
     this.records = const [],
     this.removedRecords = const [],
     this.marks = const {},
     this.removedMarks = const [],
   });
+
+  /// New ones, or new versions of old ones. A subject that is removed takes
+  /// its classes and records along.
+  final List<Subject> subjects;
+  final List<int> removedSubjects;
+  final List<ClassSlot> slots;
+  final List<int> removedSlots;
 
   /// New records, or new versions of old ones.
   final List<ClassRecord> records;
@@ -53,6 +80,10 @@ class BookChange {
   final List<DateTime> removedMarks;
 
   bool get isEmpty =>
+      subjects.isEmpty &&
+      removedSubjects.isEmpty &&
+      slots.isEmpty &&
+      removedSlots.isEmpty &&
       records.isEmpty &&
       removedRecords.isEmpty &&
       marks.isEmpty &&
