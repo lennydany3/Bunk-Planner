@@ -1,12 +1,11 @@
 {
-    "name": "bunk_planner",
-    "short_name": "bunk_planner",
+    "name": "Bunk Planner timetable",
+    "short_name": "Bunk Planner",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#000000",
+    "theme_color": "#000000",
+    "description": "A class timetable, shared from Bunk Planner.",
     "prefer_related_applications": false,
     "icons": [
         {

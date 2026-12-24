@@ -8,6 +8,12 @@ abstract final class AppConstants {
   static const minimumStep = 5;
   static const minimumDefault = 75;
 
+  /// Shows shared timetables. Built from `lib/main_share.dart`.
+  static const siteUrl = String.fromEnvironment(
+    'SITE_URL',
+    defaultValue: 'https://bunk-planner.ascendry-apps.workers.dev',
+  );
+
   /// The Worker in `worker/` that reads timetable photos. Not a secret: it
   /// only answers people who are signed in.
   static const readerUrl = String.fromEnvironment(

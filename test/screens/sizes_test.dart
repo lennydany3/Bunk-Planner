@@ -121,7 +121,8 @@ void main() {
       await tapText(tester, 'Share timetable');
       await run(tester, 800);
       check(tester, 'share');
-      expectReachable('Send to class group', 'share');
+      expectReachable('Send image', 'share');
+      expectReachable('Send link', 'share');
     });
   }
 

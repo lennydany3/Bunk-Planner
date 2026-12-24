@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 
-import '../../config/sample_qr.dart';
+import '../../models/shared_timetable.dart';
+import '../../providers/timetable_sharing.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/dot_tone.dart';
@@ -15,6 +16,8 @@ import '../../widgets/headline.dart';
 import '../../widgets/line_row.dart';
 import '../../widgets/page_frame.dart';
 import '../../widgets/text_action.dart';
+import '../../widgets/timetable_picture.dart';
+import 'widgets/take_picture.dart';
 
 class ShareScreen extends StatefulWidget {
   const ShareScreen({super.key, required this.backTo});
@@ -37,6 +40,17 @@ class _ShareScreenState extends State<ShareScreen> {
   bool _showCode = false;
   late final Timer _timer;
 
+  // Nothing on this page changes the timetable.
+  late final TimetableSharing _sharing = context.read();
+  late final SharedTimetable? _timetable = _sharing.timetable;
+  late final List<String>? _code = switch (_timetable) {
+    null => null,
+    final timetable => _sharing.qrRows(timetable),
+  };
+
+  bool _imageFailed = false;
+  bool _linkFailed = false;
+
   @override
   void initState() {
     super.initState();
@@ -52,6 +66,18 @@ class _ShareScreenState extends State<ShareScreen> {
     super.dispose();
   }
 
+  Future<void> _sendImage(SharedTimetable timetable) async {
+    final worked = await _sharing.sendImage(
+      () => takePicture(context, TimetablePicture(timetable: timetable)),
+    );
+    if (mounted) setState(() => _imageFailed = !worked);
+  }
+
+  Future<void> _sendLink(SharedTimetable timetable) async {
+    final worked = await _sharing.sendLink(timetable);
+    if (mounted) setState(() => _linkFailed = !worked);
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppPage(
@@ -63,17 +89,18 @@ class _ShareScreenState extends State<ShareScreen> {
         headline: const Headline('Hold this up,', 'class is set.'),
         headlineGap: 8,
         picture: DotPicture(
-          scene:
-              kDebugMode &&
-                  _showCode // Phase 7 adds the real code.
-              ? const QrScene(sampleQrRows)
-              : const ClipScene(DotClip.road),
+          scene: switch (_code) {
+            final code? when _showCode => QrScene(code),
+            _ => const ClipScene(DotClip.road),
+          },
           tone: DotTone.skip,
           eatenEdge: false,
-          semanticLabel: 'QR code for this timetable',
+          semanticLabel: _code == null
+              ? DotClip.road.description
+              : 'QR code for this timetable',
         ),
         pictureShape: 390 / 411,
-        smallestPicture: 240, // Smaller codes are hard to scan.
+        smallestPicture: 320, // Smaller codes are hard to scan.
         contentGap: 11,
         content: DecoratedBox(
           decoration: const BoxDecoration(border: Border(top: LineRow.line)),
@@ -98,8 +125,29 @@ class _ShareScreenState extends State<ShareScreen> {
         ),
         bottom: Padding(
           padding: const EdgeInsets.only(top: 12, bottom: 28),
-          // Sharing arrives in Phase 7.
-          child: AppButton('Send to class group', onPressed: () {}),
+          child: switch (_timetable) {
+            null => const SizedBox(
+              width: double.infinity,
+              child: AppButton.waiting('Add classes first'),
+            ),
+            final timetable => Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: AppButton(
+                    _imageFailed ? 'Try image again' : 'Send image',
+                    onPressed: () => _sendImage(timetable),
+                  ),
+                ),
+                Expanded(
+                  child: AppButton.outlined(
+                    _linkFailed ? 'Try link again' : 'Send link',
+                    onPressed: () => _sendLink(timetable),
+                  ),
+                ),
+              ],
+            ),
+          },
         ),
       ),
     );

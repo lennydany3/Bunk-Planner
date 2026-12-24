@@ -9,6 +9,7 @@ import 'package:bunk_planner/providers/attendance_provider.dart';
 import 'package:bunk_planner/providers/backup_provider.dart';
 import 'package:bunk_planner/providers/photo_reader.dart';
 import 'package:bunk_planner/providers/reminders.dart';
+import 'package:bunk_planner/providers/timetable_sharing.dart';
 import 'package:bunk_planner/providers/week_editor.dart';
 import 'package:bunk_planner/services/clip_loader.dart';
 import 'package:bunk_planner/utils/dot_scene.dart';
@@ -22,6 +23,7 @@ import '../support/design_week.dart';
 import '../support/fake_cloud.dart';
 import '../support/fake_photos.dart';
 import '../support/fakes.dart';
+import '../support/fake_share.dart';
 
 /// The Tuesday of the design, before the first class. The semester ends 30 Apr.
 final designDay = DateTime(2026, 3, 24, 9);
@@ -49,6 +51,7 @@ Future<AttendanceProvider> startApp(
   bool hasBackup = true,
   FakePhotos? photos,
   FakeReader? reader,
+  FakeShare? share,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -146,6 +149,12 @@ Future<AttendanceProvider> startApp(
           ChangeNotifierProvider.value(value: reminders),
           ChangeNotifierProvider.value(value: backup),
           ChangeNotifierProvider.value(value: photoReader),
+          Provider.value(
+            value: TimetableSharing(
+              attendance: attendance,
+              service: share ?? FakeShare(),
+            ),
+          ),
         ],
         child: BunkPlannerApp(initialRoute: route),
       ),

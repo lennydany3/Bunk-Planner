@@ -13,6 +13,7 @@ import 'providers/attendance_provider.dart';
 import 'providers/backup_provider.dart';
 import 'providers/photo_reader.dart';
 import 'providers/reminders.dart';
+import 'providers/timetable_sharing.dart';
 import 'providers/week_editor.dart';
 import 'services/account_service.dart';
 import 'services/attendance_database.dart';
@@ -23,6 +24,7 @@ import 'services/notification_service.dart';
 import 'services/photo_service.dart';
 import 'services/reader_service.dart';
 import 'services/settings_service.dart';
+import 'services/share_service.dart';
 import 'services/sync_store.dart';
 import 'theme/app_theme.dart';
 import 'utils/dot_scene.dart';
@@ -74,6 +76,10 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: reminders),
         ChangeNotifierProvider.value(value: backup),
         ChangeNotifierProvider.value(value: photos),
+        Provider(
+          create: (_) =>
+              TimetableSharing(attendance: attendance, service: ShareService()),
+        ),
       ],
       child: BunkPlannerApp(
         initialRoute: attendance.introDone ? AppRoutes.home : AppRoutes.intro,

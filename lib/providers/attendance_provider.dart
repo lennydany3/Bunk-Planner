@@ -5,6 +5,8 @@ import '../models/app_settings.dart';
 import '../models/attendance_book.dart';
 import '../models/class_record.dart';
 import '../models/class_slot.dart';
+import '../models/shared_timetable.dart';
+import '../models/period.dart';
 import '../models/subject.dart';
 import '../models/timetable_setup.dart';
 import '../models/timetable_copy.dart';

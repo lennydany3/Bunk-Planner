@@ -1,4 +1,4 @@
-/// The example code from the design. Phase 7 replaces it with a real one.
+/// The example code from the design, for the dot check page.
 const sampleQrRows = [
   '111111101101000010101110001111111',
   '100000100100011011011000101000001',

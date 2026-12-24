@@ -8,6 +8,7 @@ Android first.
 - Guests get everything except backup and photo reading. Guest data never leaves the phone.
 - Photo reading needs Google sign-in, because each read uses a small shared daily allowance.
 - Firebase project `bunk-planner-3`, free Spark plan: sign-in and Firestore only. No Cloud Functions, no Firebase Storage.
+- A shared timetable travels inside the link, after the `#`. It is never stored online and never has attendance in it. Old links must keep working: a change of the format in `timetable_link.dart` gets a new number.
 - The Groq key lives only in the Cloudflare Worker in `worker/`. Never in the app, the repo, a `--dart-define`, Firestore or Remote Config.
 - The app must open and work with no internet, no Google Play services and no Firebase answer.
 - Never delete or overwrite attendance without a clear yes from the user.
@@ -30,6 +31,7 @@ Android first.
 ```
 lib/
 ├── main.dart        # app entry only, keep it small
+├── main_share.dart  # website entry: shows a shared timetable, nothing else
 ├── config/          # constants, routes, feature switches
 ├── theme/           # colours, text styles, ThemeData
 ├── models/          # data classes
@@ -55,7 +57,7 @@ worker/              # Cloudflare Worker that reads timetable photos (phase 6.5,
 7. Use separate widget classes, not `_buildSomething()` methods. Use `const` wherever possible.
 8. Take colours and text styles from `theme/`. Never hardcode them in widgets.
 9. Use `ListView.builder` for long lists, keep rebuilds small, dispose every controller and ticker, and wrap continuous animations in `RepaintBoundary`.
-10. Do not create new top-level folders in `lib/` or add packages without asking first. Approved for phase 6: `flutter_local_notifications`, `timezone`, `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in`, `image_picker`, `http`. Read each README before using it.
+10. Do not create new top-level folders in `lib/` or add packages without asking first. Approved for phase 6: `flutter_local_notifications`, `timezone`, `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in`, `image_picker`, `http`. Approved for sharing: `share_plus`, `qr`. Read each README before using it.
 
 State management: Provider (`ChangeNotifier`). Local database: `sqflite`. Simple settings: `shared_preferences`.
 
@@ -80,6 +82,7 @@ State management: Provider (`ChangeNotifier`). Local database: `sqflite`. Simple
 - `flutter analyze` (must report no issues)
 - `flutter test` (must pass)
 - `flutter run`
+- Website for shared timetables: `flutter build web -t lib/main_share.dart --no-web-resources-cdn`, then `npx wrangler deploy -c site.jsonc` in `worker/`. Deploy only when asked.
 
 A task is done only when analyze and tests pass and you have compared the screen with its PNG.
 

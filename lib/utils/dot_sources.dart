@@ -256,8 +256,8 @@ class QrSource implements DotSource {
     _map = Float64List(width * height);
     _mapWidth = width;
     final modules = rows.length;
-    // The plate takes about four fifths of the width, whatever the code size.
-    final room = math.min(width, height) * 0.8;
+    // As big as whole dots allow, with some room for the glow around it.
+    final room = math.min(width, height) * 0.92;
     final size = math.max(1, room ~/ (modules + 2 * _quietZone));
     final code = modules * size, quiet = _quietZone * size;
     final x0 = (width - code) >> 1, y0 = (height - code) >> 1;

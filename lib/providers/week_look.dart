@@ -22,6 +22,26 @@ mixin _WeekLook on ChangeNotifier, _DaysOffChoice, _TodayMarks {
     (last, slot) => slot.weekday > last ? slot.weekday : last,
   );
 
+  /// The timetable for other people, without attendance. Null if it is empty.
+  SharedTimetable? get sharedTimetable {
+    if (_book.slots.isEmpty) return null;
+    final used = {for (final slot in _book.slots) slot.subjectId};
+    final subjects = _book.subjects.where((s) => used.contains(s.id)).toList();
+    return SharedTimetable(
+      className: _settings.className,
+      periods: WeekDraft.of(slots: _book.slots, periods: _book.periods).periods,
+      subjects: [for (final s in subjects) (code: s.code, name: s.name)],
+      classes: [
+        for (final slot in _book.slots)
+          (
+            subject: subjects.indexWhere((s) => s.id == slot.subjectId),
+            weekday: slot.weekday,
+            time: Period(slot.startMinute, slot.endMinute),
+          ),
+      ],
+    );
+  }
+
   /// The class to show first: the one in focus on Today, or else the next one.
   WeekBlock? firstOf(List<WeekBlock> week) {
     final id = focused?.recordId;
