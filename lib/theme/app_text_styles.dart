@@ -51,7 +51,7 @@ abstract final class AppTextStyles {
   static final tabLabel = _mono.copyWith(fontSize: 13, height: 18 / 13);
 
   /// The "-" and "+" buttons.
-  static final stepper = _mono.copyWith(fontSize: 24);
+  static final stepper = _mono.copyWith(fontSize: 24, height: 33 / 24);
 
   /// Text drawn with dots. The size depends on the picture.
   static final dots = _sans.copyWith(

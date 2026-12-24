@@ -1,0 +1,118 @@
+import 'attendance_calculator.dart';
+import 'dot_scene.dart';
+
+/// The words and picture that answer "can I skip?".
+typedef Answer = ({String line1, String line2, DotClip clip, bool canSkip});
+
+/// The answer for one class today. When [skipped], [result] already counts it.
+Answer todayAnswer(
+  String subject,
+  AttendanceResult result, {
+  required bool skipped,
+}) {
+  final skips = result.skipsLeft;
+  if (skipped) {
+    if (!result.isSafe) {
+      return (
+        line1: 'Skipped $subject,',
+        line2: 'attend the next ${result.classesNeeded}.',
+        clip: DotClip.classroom,
+        canSkip: false,
+      );
+    }
+    return (
+      line1: 'Skipped $subject,',
+      line2: _skipsLeft(skips),
+      // The picture stays as it was before this skip.
+      clip: skips + 1 > 1 ? DotClip.road : DotClip.door,
+      canSkip: true,
+    );
+  }
+  return switch (skips) {
+    0 => (
+      line1: 'Go to $subject today,',
+      line2: 'attend ${result.classesNeeded} first.',
+      clip: DotClip.classroom,
+      canSkip: false,
+    ),
+    1 => (
+      line1: 'Skip $subject once,',
+      line2: "it's your last one.",
+      clip: DotClip.door,
+      canSkip: true,
+    ),
+    _ => (
+      line1: 'Skip $subject today,',
+      line2: _skipsLeft(skips),
+      clip: DotClip.road,
+      canSkip: true,
+    ),
+  };
+}
+
+String _skipsLeft(int n) => n == 1 ? '1 skip left.' : '$n skips left.';
+
+/// The status in the class list on Today.
+String todayStatus(AttendanceResult result, {required bool skipped}) {
+  if (skipped) return 'skipped';
+  return switch (result.skipsLeft) {
+    0 => 'go',
+    1 => 'last one',
+    final n => '$n left',
+  };
+}
+
+/// The status in the subject list.
+String subjectStatus(AttendanceResult result) => result.skipsLeft > 0
+    ? '${result.skipsLeft} left'
+    : 'attend ${result.classesNeeded}';
+
+/// The answer for the picked days off. [days] are all short day names in
+/// order and [picked] the indexes of the picked ones.
+Answer daysOffAnswer(DaysOffResult result, List<String> days, Set<int> picked) {
+  final names = joinDays(days, picked);
+  return switch (result.outcome) {
+    DaysOffOutcome.nothingPicked => (
+      line1: 'Pick your days,',
+      line2: "see if it's safe.",
+      clip: DotClip.train,
+      canSkip: true,
+    ),
+    DaysOffOutcome.safe => (
+      line1: 'Take $names off,',
+      line2: 'you stay safe.',
+      clip: DotClip.train,
+      canSkip: true,
+    ),
+    DaysOffOutcome.onlyJustSafe => (
+      line1: 'Take $names off,',
+      line2: 'only just safe.',
+      clip: DotClip.door,
+      canSkip: true,
+    ),
+    DaysOffOutcome.belowMinimum => (
+      line1: 'Not $names,',
+      line2:
+          '${result.lowest!.name} hits ${result.lowest!.result.percentLabel}.',
+      clip: DotClip.gate,
+      canSkip: false,
+    ),
+  };
+}
+
+/// "Thu", "Thu and Fri", "Wed to Fri" or "Mon, Wed and Fri".
+String joinDays(List<String> days, Set<int> picked) {
+  final order = picked.toList()..sort();
+  if (order.isEmpty) return '';
+  final names = [for (final i in order) days[i]];
+  if (order.length == 1) return names.single;
+  final inARow = order.last - order.first == order.length - 1;
+  if (order.length > 2 && inARow) return '${names.first} to ${names.last}';
+  final start = names.sublist(0, names.length - 1).join(', ');
+  return '$start and ${names.last}';
+}
+
+/// "Uses 1 Maths, 1 DBMS", or empty.
+String daysOffCost(DaysOffResult result) => result.subjects.isEmpty
+    ? ''
+    : 'Uses ${result.subjects.map((s) => '${s.classesMissed} ${s.name}').join(', ')}';

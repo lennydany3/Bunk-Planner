@@ -57,22 +57,25 @@ class _DotPictureState extends State<DotPicture> with PacedState {
   double? _changeStart;
   double _lastDraw = double.negativeInfinity;
   int _request = 0;
+  bool _changed = false;
 
   @override
   void didUpdateWidget(DotPicture oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.eatenEdge != widget.eatenEdge) _makeRenderer();
     if (oldWidget.scene != widget.scene || oldWidget.tone != widget.tone) {
-      _load(animate: true);
+      _changed = true; // Loaded in build, once the size is known.
     }
   }
 
-  void _resize(CellGrid grid) {
-    if (grid == _grid) return;
-    final first = _grid == null;
+  void _update(CellGrid grid) {
+    final first = _grid == null, resized = grid != _grid;
+    if (!resized && !_changed) return;
+    final animate = first || _changed;
+    _changed = false;
     _grid = grid;
-    _makeRenderer();
-    _load(animate: first);
+    if (resized) _makeRenderer();
+    _load(animate: animate);
   }
 
   void _makeRenderer() {
@@ -183,7 +186,7 @@ class _DotPictureState extends State<DotPicture> with PacedState {
           builder: (context, constraints) {
             final size = constraints.biggest;
             if (size.isEmpty) return const SizedBox.shrink();
-            _resize(
+            _update(
               CellGrid.fit(
                 width: size.width,
                 height: size.height,

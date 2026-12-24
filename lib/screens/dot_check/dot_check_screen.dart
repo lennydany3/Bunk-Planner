@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../config/sample_qr.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/dot_tone.dart';
@@ -12,7 +13,6 @@ import '../../widgets/slide_bar.dart';
 import 'widgets/all_clips.dart';
 import 'widgets/check_button.dart';
 import 'widgets/frame_report.dart';
-import 'widgets/sample_qr.dart';
 
 /// Temporary page to judge the dot effects on a real phone.
 class DotCheckScreen extends StatefulWidget {

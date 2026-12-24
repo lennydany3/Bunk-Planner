@@ -1,0 +1,71 @@
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
+
+import '../../providers/attendance_provider.dart';
+import '../../theme/dot_tone.dart';
+import '../../widgets/app_page.dart';
+import '../../widgets/page_frame.dart';
+import '../../widgets/pixel_tab_bar.dart';
+import '../days_off/days_off_screen.dart';
+import '../profile/profile_screen.dart';
+import '../subjects/subjects_screen.dart';
+import '../today/today_screen.dart';
+
+/// The four tabs. The tab bar stays in place and every tab keeps its state.
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  /// Today and Days off share one picture, so one breaks up into the other.
+  final _picture = GlobalKey();
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final attendance = context.watch<AttendanceProvider>();
+    final tone = switch (_index) {
+      0 => TodayScreen.toneOf(attendance),
+      1 => DaysOffScreen.toneOf(attendance),
+      _ => DotTone.skip,
+    };
+    final tabs = [
+      TodayScreen(isOpen: _index == 0, pictureKey: _picture),
+      DaysOffScreen(isOpen: _index == 1, pictureKey: _picture),
+      const SubjectsScreen(),
+      ProfileScreen(isOpen: _index == 3),
+    ];
+    return AppPage(
+      child: Column(
+        children: [
+          Expanded(
+            child: IndexedStack(
+              index: _index,
+              sizing: StackFit.expand,
+              children: [
+                for (final (i, tab) in tabs.indexed)
+                  TickerMode(enabled: i == _index, child: tab),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PageFrame.sideMargin,
+              0,
+              PageFrame.sideMargin,
+              8,
+            ),
+            child: PixelTabBar(
+              index: _index,
+              tone: tone,
+              onChanged: (i) => setState(() => _index = i),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

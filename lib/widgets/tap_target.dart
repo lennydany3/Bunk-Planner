@@ -11,6 +11,8 @@ class TapTarget extends StatefulWidget {
     required this.child,
     this.onTap,
     this.selected,
+    this.toggled,
+    this.expanded,
   });
 
   final String semanticLabel;
@@ -22,6 +24,12 @@ class TapTarget extends StatefulWidget {
   final VoidCallback? onTap;
 
   final bool? selected;
+
+  /// For switches.
+  final bool? toggled;
+
+  /// For rows that open in place.
+  final bool? expanded;
   final Widget child;
 
   @override
@@ -37,6 +45,8 @@ class _TapTargetState extends State<TapTarget> {
       container: true,
       button: true,
       selected: widget.selected,
+      toggled: widget.toggled,
+      expanded: widget.expanded,
       label: widget.semanticLabel,
       onTap: widget.onActivate,
       excludeSemantics: true,

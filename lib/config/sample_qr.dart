@@ -1,4 +1,4 @@
-/// The sample code from the design.
+/// The example code from the design. Phase 7 replaces it with a real one.
 const sampleQrRows = [
   '111111101101000010101110001111111',
   '100000100100011011011000101000001',
