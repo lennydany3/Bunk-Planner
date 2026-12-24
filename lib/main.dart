@@ -6,21 +6,36 @@ import 'package:provider/provider.dart';
 import 'config/app_constants.dart';
 import 'config/app_routes.dart';
 import 'config/sample_data.dart';
-import 'models/timetable_data.dart';
 import 'providers/attendance_provider.dart';
+import 'services/attendance_database.dart';
+import 'services/clip_loader.dart';
+import 'services/settings_service.dart';
 import 'theme/app_theme.dart';
+import 'utils/dot_scene.dart';
+import 'widgets/keep_current.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  final attendance = AttendanceProvider(
+    database: AttendanceDatabase(),
+    settingsService: SettingsService(),
+    // Sample data is for debug builds only.
+    sample: kDebugMode ? sampleTimetable : null,
+  );
+  await attendance.load();
   runApp(
-    ChangeNotifierProvider(
-      // Sample data is for debug builds only.
-      create: (_) =>
-          AttendanceProvider(kDebugMode ? sampleData : TimetableData.empty),
-      child: const BunkPlannerApp(),
+    ChangeNotifierProvider.value(
+      value: attendance,
+      child: BunkPlannerApp(
+        initialRoute: attendance.introDone ? AppRoutes.home : AppRoutes.intro,
+      ),
     ),
   );
+  // Ready before a page needs them, so pictures change without waiting.
+  for (final clip in DotClip.values) {
+    await ClipLoader.load(clip);
+  }
 }
 
 class BunkPlannerApp extends StatelessWidget {
@@ -32,13 +47,15 @@ class BunkPlannerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.systemBars,
-      child: MaterialApp(
-        title: AppConstants.appName,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.data,
-        initialRoute: initialRoute,
-        onGenerateRoute: AppRoutes.onGenerateRoute,
-        onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
+      child: KeepCurrent(
+        child: MaterialApp(
+          title: AppConstants.appName,
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.data,
+          initialRoute: initialRoute,
+          onGenerateRoute: AppRoutes.onGenerateRoute,
+          onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
+        ),
       ),
     );
   }

@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:bunk_planner/config/app_routes.dart';
 import 'package:bunk_planner/config/sample_data.dart';
 import 'package:bunk_planner/main.dart';
-import 'package:bunk_planner/models/timetable_data.dart';
+import 'package:bunk_planner/models/app_settings.dart';
 import 'package:bunk_planner/providers/attendance_provider.dart';
 import 'package:bunk_planner/services/clip_loader.dart';
 import 'package:bunk_planner/utils/dot_scene.dart';
@@ -12,6 +12,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+
+import '../support/fakes.dart';
+
+/// The Tuesday of the design, before the first class. The semester ends 30 Apr.
+final designDay = DateTime(2026, 3, 24, 9);
 
 final _page = GlobalKey();
 bool _loaded = false;
@@ -26,7 +31,7 @@ Future<AttendanceProvider> startApp(
   EdgeInsets insets = EdgeInsets.zero,
   bool still = true,
   bool signedIn = false,
-  TimetableData data = sampleData,
+  bool empty = false,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -57,7 +62,22 @@ Future<AttendanceProvider> startApp(
     });
   }
 
-  final attendance = AttendanceProvider(data, signedIn: signedIn);
+  final setup = sampleTimetable(designDay);
+  final attendance = AttendanceProvider(
+    database: FakeDatabase(empty ? null : setup),
+    settingsService: FakeSettings(
+      empty
+          ? const AppSettings()
+          : AppSettings(
+              personName: setup.personName,
+              className: setup.className,
+              semesterEnds: setup.semesterEnds,
+            ),
+    ),
+    clock: () => designDay,
+    signedIn: signedIn,
+  );
+  await attendance.load();
   addTearDown(attendance.dispose);
   await tester.pumpWidget(
     RepaintBoundary(
@@ -89,7 +109,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
 
 Future<void> slide(WidgetTester tester, String label) async {
   await tester.drag(find.bySemanticsLabel(label), const Offset(400, 0));
-  await run(tester, 1100);
+  await run(tester, 1500);
 }
 
 /// Compares the page with `goldens/<name>.png`, at 2 pixels per point like

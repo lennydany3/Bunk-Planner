@@ -1,3 +1,4 @@
+import '../models/class_record.dart';
 import 'attendance_calculator.dart';
 import 'dot_scene.dart';
 
@@ -53,8 +54,9 @@ Answer todayAnswer(
 String _skipsLeft(int n) => n == 1 ? '1 skip left.' : '$n skips left.';
 
 /// The status in the class list on Today.
-String todayStatus(AttendanceResult result, {required bool skipped}) {
-  if (skipped) return 'skipped';
+String todayStatus(AttendanceResult result, ClassStatus? status) {
+  if (status == ClassStatus.skipped) return 'skipped';
+  if (status == ClassStatus.cancelled) return 'cancelled';
   return switch (result.skipsLeft) {
     0 => 'go',
     1 => 'last one',

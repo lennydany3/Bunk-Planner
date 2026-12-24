@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../config/sample_qr.dart';
@@ -62,7 +63,9 @@ class _ShareScreenState extends State<ShareScreen> {
         headline: const Headline('Hold this up,', 'class is set.'),
         headlineGap: 8,
         picture: DotPicture(
-          scene: _showCode
+          scene:
+              kDebugMode &&
+                  _showCode // Phase 7 adds the real code.
               ? const QrScene(sampleQrRows)
               : const ClipScene(DotClip.road),
           tone: DotTone.skip,

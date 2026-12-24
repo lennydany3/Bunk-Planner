@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'page_slide.dart';
+import '../theme/dot_tone.dart';
+import 'dot_picture.dart';
+import 'page_glitch.dart';
 
 /// The layout shared by all screens: top row, headline, picture, content and
 /// a pinned bottom.
@@ -51,6 +53,8 @@ class PageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final picture = this.picture;
+    final tone = picture is DotPicture ? picture.tone : DotTone.skip;
+    final isLeaving = PageGlitch.of(context)?.leaving ?? false;
     return CustomMultiChildLayout(
       delegate: _FrameLayout(
         shape: picture == null ? null : pictureShape,
@@ -60,9 +64,10 @@ class PageFrame extends StatelessWidget {
       children: [
         LayoutId(
           id: _Slot.top,
-          child: PageSlide.wrap(
-            context,
-            _Top(
+          child: GlitchLayer(
+            tone: tone,
+            isAbovePicture: true,
+            child: _Top(
               left: topLeft,
               right: topRight,
               headline: headline,
@@ -76,7 +81,7 @@ class PageFrame extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (!PageSlide.isLeaving(context)) picture,
+                if (!isLeaving) picture,
                 if (onPicture case final child?)
                   Positioned(left: sideMargin, bottom: 16, child: child),
               ],
@@ -84,9 +89,9 @@ class PageFrame extends StatelessWidget {
           ),
         LayoutId(
           id: _Slot.content,
-          child: PageSlide.wrap(
-            context,
-            SingleChildScrollView(
+          child: GlitchLayer(
+            tone: tone,
+            child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: sideMargin),
               child: content,
             ),
@@ -94,9 +99,10 @@ class PageFrame extends StatelessWidget {
         ),
         LayoutId(
           id: _Slot.bottom,
-          child: PageSlide.wrap(
-            context,
-            Padding(
+          child: GlitchLayer(
+            tone: tone,
+            isPinnedToBottom: true,
+            child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: sideMargin),
               child: bottom,
             ),

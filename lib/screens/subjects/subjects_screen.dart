@@ -58,7 +58,7 @@ class _SubjectsScreenState extends State<SubjectsScreen> {
                   height: 56,
                   leading: '${i + 1}'.padLeft(2, '0'),
                   leadingStyle: AppTextStyles.label,
-                  title: subject,
+                  title: subject.name,
                   trailing: subjectStatus(attendance.resultFor(subject)),
                   color: i == _open ? AppColors.white : AppColors.greyHeadline,
                   expanded: i == _open,

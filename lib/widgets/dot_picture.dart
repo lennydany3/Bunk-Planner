@@ -115,10 +115,11 @@ class _DotPictureState extends State<DotPicture> with PacedState {
       grid.columns,
       grid.rows,
     ).then(TextSource.new),
-    SemesterScene(:final attended, :final held, :final total) => SemesterSource(
-      attended: attended,
-      held: held,
-      total: total,
+    SemesterScene() => SemesterSource(
+      attended: scene.attended,
+      held: scene.held,
+      total: scene.total,
+      recorded: scene.recorded,
     ),
     QrScene(:final rows) => QrSource(rows),
   };

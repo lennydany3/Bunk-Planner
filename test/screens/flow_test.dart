@@ -36,10 +36,9 @@ void main() {
     sees('Go to DBMS today,'); // 80% leaves no skips.
   });
 
-  testWidgets('the full bar slides out while the next page slides in', (
-    tester,
-  ) async {
+  testWidgets('text and picture break up together', (tester) async {
     await startApp(tester, still: false);
+    var shot = 0;
     for (final (from, to, label) in [
       ('Can you skip it?', 'Skipped too much?', 'Slide to continue'),
       ('Skipped too much?', 'Going home?', 'Slide to continue'),
@@ -49,12 +48,16 @@ void main() {
       for (var i = 0; i < 100 && find.text(to).evaluate().isEmpty; i++) {
         await run(tester, 20);
       }
-      await run(tester, 200);
-      // Half way: both texts are on their way, the picture is not doubled.
-      expect(tester.getTopLeft(find.text(from)).dx, lessThan(-20));
-      expect(tester.getTopLeft(find.text(to)).dx, greaterThan(40));
+      await run(tester, 340);
+      // Half way: both pages are there, in place, with one picture.
+      expect(tester.getTopLeft(find.text(from)).dx, 20);
+      expect(tester.getTopLeft(find.text(to)).dx, 20);
       expect(find.byType(DotPicture), findsOneWidget);
       expect(tester.getTopLeft(find.byType(DotPicture)).dx, 0);
+      if (const bool.hasEnvironment('SHOTS')) {
+        await expectGolden(tester, 'tmp_$shot');
+        shot++;
+      }
       await run(tester, 700);
       expect(find.text(from), findsNothing);
       expect(tester.getTopLeft(find.text(to)).dx, 20);
@@ -168,7 +171,7 @@ void main() {
     final attendance = await startApp(tester, route: AppRoutes.home);
     attendance
       ..raiseMinimum()
-      ..skipFocused();
+      ..skip(attendance.today.first);
     await run(tester, 50);
     await tapText(tester, 'Profile');
     await tapText(tester, 'More');
@@ -180,7 +183,7 @@ void main() {
     await tapText(tester, 'Tap to confirm');
     sees('Can you skip it?');
     expect(attendance.minimum, 75);
-    expect(attendance.isSkipped(0), false);
+    expect(attendance.subjects, isEmpty);
   });
 
   testWidgets('screen readers get the answer and the rows', (tester) async {

@@ -124,9 +124,15 @@ class TextSource implements DotSource {
 class SemesterSource implements DotSource {
   SemesterSource({
     required int attended,
-    required this.held,
+    required int held,
     required this.total,
-  }) : _missed = scatterMissed(attended: attended, held: held);
+    List<bool> recorded = const [],
+  }) : held = held + recorded.length,
+       _missed = {
+         ...scatterMissed(attended: attended, held: held),
+         for (final (i, went) in recorded.indexed)
+           if (!went) held + i,
+       };
 
   static const columns = 20;
 

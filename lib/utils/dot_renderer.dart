@@ -4,6 +4,16 @@ import 'dart:typed_data';
 import 'dot_math.dart';
 import 'dot_sources.dart';
 
+/// How far one square is while a picture or page changes: old up to 0, coarse
+/// in between, new from 1. [down] is how far down the picture it is.
+double squareProgress(int bx, int by, double down, double progress) {
+  final wait = hash(bx, by) * 0.5 + down * 0.18;
+  return (progress - wait * 0.75) / 0.48;
+}
+
+/// Whether a coarse square shows as four small ones.
+bool isHalfSquare(double q) => q < 0.22 || q > 0.78;
+
 /// Turns grey pictures into dots, and breaks one picture into another.
 class DotRenderer {
   DotRenderer(this.width, this.height, {this.eatenEdge = true})
@@ -13,7 +23,9 @@ class DotRenderer {
 
   /// How long one picture takes to become another.
   static const changeMs = 760;
-  static const _square = 10;
+
+  /// Side of a square that changes at its own moment, in cells.
+  static const square = 10;
 
   final int width;
   final int height;
@@ -60,18 +72,17 @@ class DotRenderer {
 
   /// Each square goes: old picture, coarse squares, new picture.
   void _change(int color, int oldColor, double progress) {
-    for (var by = 0; by * _square < height; by++) {
-      final y0 = by * _square, y1 = math.min(height, y0 + _square);
-      for (var bx = 0; bx * _square < width; bx++) {
-        final x0 = bx * _square, x1 = math.min(width, x0 + _square);
-        final wait = hash(bx, by) * 0.5 + (y0 / height) * 0.18;
-        final q = (progress - wait * 0.75) / 0.48;
+    for (var by = 0; by * square < height; by++) {
+      final y0 = by * square, y1 = math.min(height, y0 + square);
+      for (var bx = 0; bx * square < width; bx++) {
+        final x0 = bx * square, x1 = math.min(width, x0 + square);
+        final q = squareProgress(bx, by, y0 / height, progress);
         if (q <= 0) {
           _dither(_previous, oldColor, x0, y0, x1, y1);
         } else if (q >= 1) {
           _dither(_current, color, x0, y0, x1, y1);
         } else {
-          final size = q < 0.22 || q > 0.78 ? 5 : 10;
+          final size = isHalfSquare(q) ? 5 : 10;
           final grey = q < 0.5 ? _previous : _current;
           _coarse(grey, q < 0.5 ? oldColor : color, size, x0, y0, x1, y1);
         }
@@ -110,13 +121,13 @@ class DotRenderer {
 
   void _eatEdge(double nowMs) {
     final tick = nowMs ~/ 420;
-    for (var bx = 0; bx * _square < width; bx++) {
-      final x0 = bx * _square, x1 = math.min(width, x0 + _square);
+    for (var bx = 0; bx * square < width; bx++) {
+      final x0 = bx * square, x1 = math.min(width, x0 + square);
       final turn = (tick + (hash(bx, 5) * 9).toInt()) ~/ 9;
-      for (var fromBottom = 1; fromBottom <= 2 * _square; fromBottom++) {
+      for (var fromBottom = 1; fromBottom <= 2 * square; fromBottom++) {
         final y = height - fromBottom;
         if (y < 0) break;
-        final by = fromBottom ~/ _square;
+        final by = fromBottom ~/ square;
         if (hash(bx, by * 31 + turn) < (by == 0 ? 0.62 : 0.2)) {
           pixels.fillRange(y * width + x0, y * width + x1, blackPixel);
         }

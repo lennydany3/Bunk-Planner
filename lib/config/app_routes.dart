@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../screens/add_timetable/add_timetable_screen.dart';
@@ -38,7 +39,7 @@ abstract final class AppRoutes {
         AppPage(child: LoginScreen(onDone: Navigator.of(context).pop)),
     addTimetable: (context, _) =>
         AppPage(child: AddTimetableScreen(onDone: Navigator.of(context).pop)),
-    dotCheck: (_, _) => const DotCheckScreen(),
+    if (kDebugMode) dotCheck: (_, _) => const DotCheckScreen(),
   };
 
   /// Screens swap at once: the dot picture does the moving, not the page.

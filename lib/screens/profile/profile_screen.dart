@@ -23,12 +23,15 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
-    final data = attendance.data;
+    final semester = attendance.semester;
     final total = attendance.total;
     final missed = total.held - total.attended;
     return PageFrame(
       topLeft: Text(
-        [data.personName, data.className].where((s) => s.isNotEmpty).join(', '),
+        [
+          attendance.personName,
+          attendance.className,
+        ].where((s) => s.isNotEmpty).join(', '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: AppTextStyles.label.copyWith(color: AppColors.greyText),
@@ -40,13 +43,7 @@ class ProfileScreen extends StatelessWidget {
       ),
       headline: Headline('${total.attended} hours in,', '$missed missed.'),
       picture: DotPicture(
-        scene: isOpen
-            ? SemesterScene(
-                attended: total.attended,
-                held: total.held,
-                total: data.semesterHours,
-              )
-            : const TextScene(''),
+        scene: isOpen ? semester.scene : const TextScene(''),
         tone: DotTone.skip,
         eatenEdge: false,
         semanticLabel:
@@ -55,7 +52,10 @@ class ProfileScreen extends StatelessWidget {
       contentGap: 9,
       content: Column(
         children: [
-          GridLegend(percent: total.percentLabel),
+          GridLegend(
+            percent: total.percentLabel,
+            hoursPerSquare: semester.hoursPerSquare,
+          ),
           const SizedBox(height: 16),
           const ProfileTiles(),
         ],

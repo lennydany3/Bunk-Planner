@@ -1,5 +1,4 @@
 import 'package:bunk_planner/config/app_routes.dart';
-import 'package:bunk_planner/models/timetable_data.dart';
 import 'package:bunk_planner/widgets/tap_target.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -114,7 +113,7 @@ void main() {
   }
 
   testWidgets('no data does not crash any tab', (tester) async {
-    await startApp(tester, route: AppRoutes.home, data: TimetableData.empty);
+    await startApp(tester, route: AppRoutes.home, empty: true);
     for (final tab in ['Days off', 'Subjects', 'Profile', 'Today']) {
       await tapText(tester, tab);
       expect(tester.takeException(), null, reason: tab);

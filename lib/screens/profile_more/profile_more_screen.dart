@@ -5,6 +5,7 @@ import '../../config/app_routes.dart';
 import '../../providers/attendance_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../utils/dates.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_page.dart';
 import '../../widgets/headline.dart';
@@ -42,12 +43,13 @@ class _ProfileMoreScreenState extends State<ProfileMoreScreen> {
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
     final signedIn = attendance.signedIn;
+    final ends = attendance.semesterEnds;
     void logIn() => _open(AppRoutes.login);
 
     // Rows without an action open screens that are not designed yet.
     final rows = <(String, String, VoidCallback?)>[
-      ('Your details', attendance.data.personName, null),
-      ('Semester ends', attendance.data.semesterEnds, null),
+      ('Your details', attendance.personName, null),
+      ('Semester ends', ends == null ? '' : dayAndMonth(ends), null),
       (
         'Share timetable',
         'QR code',

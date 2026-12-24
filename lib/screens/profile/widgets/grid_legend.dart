@@ -5,14 +5,17 @@ import '../../../theme/app_text_styles.dart';
 
 /// Explains the semester grid, with the overall percentage on the right.
 class GridLegend extends StatelessWidget {
-  const GridLegend({super.key, required this.percent});
+  const GridLegend({super.key, required this.percent, this.hoursPerSquare = 1});
 
   final String percent;
+
+  /// More than 1 when the semester has more hours than squares fit.
+  final int hoursPerSquare;
 
   @override
   Widget build(BuildContext context) {
     final style = AppTextStyles.label.copyWith(color: AppColors.greySoft);
-    return Row(
+    final row = Row(
       children: [
         Expanded(
           child: FittedBox(
@@ -37,6 +40,15 @@ class GridLegend extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Text(percent, style: style.copyWith(color: AppColors.white)),
+      ],
+    );
+    if (hoursPerSquare == 1) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row,
+        const SizedBox(height: 4),
+        Text('1 square is $hoursPerSquare hours', style: style),
       ],
     );
   }

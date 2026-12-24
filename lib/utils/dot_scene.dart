@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// The looping clips in `assets/scenes/`.
 enum DotClip {
   road(40, 'A scooter on an open road'),
@@ -53,10 +55,15 @@ class SemesterScene extends DotScene {
     required this.attended,
     required this.held,
     required this.total,
+    this.recorded = const [],
   });
 
+  // Hours whose order is not known. Their misses are spread out.
   final int attended;
   final int held;
+
+  /// The hours after those, in order. True means went.
+  final List<bool> recorded;
   final int total;
 
   @override
@@ -64,10 +71,12 @@ class SemesterScene extends DotScene {
       other is SemesterScene &&
       other.attended == attended &&
       other.held == held &&
-      other.total == total;
+      other.total == total &&
+      listEquals(other.recorded, recorded);
 
   @override
-  int get hashCode => Object.hash(attended, held, total);
+  int get hashCode =>
+      Object.hash(attended, held, total, Object.hashAll(recorded));
 }
 
 /// A QR code on a solid plate with moving dots around it.

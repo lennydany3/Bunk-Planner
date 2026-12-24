@@ -7,6 +7,7 @@ import '../../theme/app_text_styles.dart';
 import '../../theme/dot_tone.dart';
 import '../../utils/answers.dart';
 import '../../utils/attendance_calculator.dart';
+import '../../utils/dates.dart';
 import '../../utils/dot_scene.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/dot_picture.dart';
@@ -31,8 +32,8 @@ class DaysOffScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
-    final days = attendance.data.comingDays;
-    final shortNames = [for (final day in days) day.shortName];
+    final days = attendance.comingDays;
+    final shortNames = [for (final day in days) shortWeekdayName(day)];
     final picked = attendance.pickedDays;
     final result = attendance.daysOff;
     final answer = daysOffAnswer(result, shortNames, picked);
@@ -40,7 +41,7 @@ class DaysOffScreen extends StatelessWidget {
 
     return PageFrame(
       topLeft: Text(
-        'This week',
+        attendance.comingIsNextWeek ? 'Next week' : 'This week',
         style: AppTextStyles.label.copyWith(color: AppColors.greyText),
       ),
       headline: Headline(answer.line1, answer.line2),
@@ -60,7 +61,7 @@ class DaysOffScreen extends StatelessWidget {
           for (final (i, day) in days.indexed)
             LineRow(
               height: 56,
-              title: day.name,
+              title: weekdayName(day),
               trailing: picked.contains(i) ? 'off' : 'class',
               end: Padding(
                 padding: const EdgeInsets.only(left: 14),

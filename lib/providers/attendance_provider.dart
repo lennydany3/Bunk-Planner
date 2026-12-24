@@ -1,202 +1,293 @@
 import 'package:flutter/foundation.dart';
 
 import '../config/app_constants.dart';
-import '../models/timetable_data.dart';
+import '../models/app_settings.dart';
+import '../models/attendance_book.dart';
+import '../models/class_record.dart';
+import '../models/subject.dart';
+import '../models/timetable_setup.dart';
+import '../models/today_class.dart';
+import '../services/attendance_database.dart';
+import '../services/settings_service.dart';
 import '../utils/attendance_calculator.dart';
+import '../utils/class_schedule.dart' as schedule;
+import '../utils/dates.dart';
+import '../utils/dot_scene.dart';
+import '../utils/semester_grid.dart' as grid;
+
+part 'days_off_choice.dart';
 
 /// Attendance, days off and settings for every screen.
 ///
-/// Kept in memory for now. Phase 4 puts the database behind it.
-class AttendanceProvider extends ChangeNotifier {
-  AttendanceProvider(this.data, {this.signedIn = false});
+/// Changes show at once and are then saved one after the other.
+class AttendanceProvider extends ChangeNotifier with _DaysOffChoice {
+  AttendanceProvider({
+    required this._database,
+    required this._settingsService,
+    this._clock = DateTime.now,
+    this._sample,
+    this.signedIn = false,
+  });
 
-  final TimetableData data;
+  final AttendanceDatabase _database;
+  final SettingsService _settingsService;
+  final DateTime Function() _clock;
+
+  /// Fills an empty app in debug builds.
+  final TimetableSetup Function(DateTime now)? _sample;
   final bool signedIn;
 
-  int _minimum = AppConstants.minimumDefault;
-  int _focus = 0;
-  bool _askAfterClass = true;
-  bool _warnWhenLow = true;
-  bool _daysSaved = false;
-  final Set<int> _skipped = {};
-  final Set<int> _picked = {};
+  @override
+  AttendanceBook _book = AttendanceBook();
+  @override
+  AppSettings _settings = const AppSettings();
 
-  /// Classes added by hand per subject.
-  final Map<String, ({int attended, int missed})> _added = {};
+  /// The moment all answers are for. Moves on with [refresh].
+  @override
+  late DateTime _now = _clock();
+  int? _focusedSlot;
+  Future<void> _writes = Future.value();
 
-  int get minimum => _minimum;
-  bool get askAfterClass => _askAfterClass;
-  bool get warnWhenLow => _warnWhenLow;
+  int get minimum => _settings.minimum;
+  bool get askAfterClass => _settings.askAfterClass;
+  bool get warnWhenLow => _settings.warnWhenLow;
+  bool get introDone => _settings.introDone;
+  String get personName => _settings.personName;
+  String get className => _settings.className;
+  DateTime? get semesterEnds => _settings.semesterEnds;
+  List<Subject> get subjects => _book.subjects;
 
-  List<String> get subjects => data.subjects.keys.toList();
+  /// Done once everything so far is saved.
+  Future<void> get saved => _writes;
+
+  Future<void> load() async {
+    _settings = await _settingsService.load();
+    _book = await _database.load();
+    _picked = _savedDays.toSet();
+    refresh();
+  }
+
+  /// Counts the classes that ended since last time and moves to today.
+  void refresh() {
+    final before = _today;
+    _now = _clock();
+    if (_today != before) _focusedSlot = null;
+    _apply(
+      schedule.catchUp(_book, now: _now, semesterEnds: semesterEnds),
+      evenIfEmpty: true,
+    );
+  }
+
+  /// The time right now, also between two calls of [refresh].
+  DateTime get now => _clock();
+
+  /// When [refresh] has something new to do.
+  DateTime get nextChange => schedule.nextChange(_book, _now);
+
+  @override
+  void _apply(BookChange change, {bool evenIfEmpty = false}) {
+    if (!change.isEmpty) {
+      _book.apply(change);
+      _save(() => _database.apply(change));
+    }
+    _forgetPastDays();
+    if (evenIfEmpty || !change.isEmpty) notifyListeners();
+  }
+
+  void _save(Future<void> Function() write) {
+    _writes = _writes.then((_) => write()).catchError((
+      Object error,
+      StackTrace stack,
+    ) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'attendance',
+          context: ErrorDescription('while saving'),
+        ),
+      );
+    });
+  }
 
   // Today.
 
-  /// Index of the class in focus.
-  int get focus => _focus;
+  String get weekday => shortWeekdayName(_today);
 
-  bool isSkipped(int classIndex) => _skipped.contains(classIndex);
+  List<TodayClass> get today => [
+    for (final slot in schedule.slotsOn(
+      _book,
+      _today,
+      semesterEnds: semesterEnds,
+    ))
+      TodayClass(
+        slot: slot,
+        subject: _book.subject(slot.subjectId),
+        recordId: schedule.slotRecordId(_today, slot.id),
+        status: _book.records[schedule.slotRecordId(_today, slot.id)]?.status,
+      ),
+  ];
 
-  void focusOn(int classIndex) {
-    _focus = classIndex;
+  /// The class in focus: the tapped one, or else the next one to end. Null
+  /// without classes today.
+  TodayClass? get focused {
+    final classes = today;
+    if (classes.isEmpty) return null;
+    for (final c in classes) {
+      if (c.slot.id == _focusedSlot) return c;
+    }
+    return classes.firstWhere(
+      (c) => momentOn(_today, c.slot.endMinute).isAfter(_now),
+      orElse: () => classes.last,
+    );
+  }
+
+  void focusOn(TodayClass c) {
+    _focusedSlot = c.slot.id;
     notifyListeners();
   }
 
-  void skipFocused() {
-    _skipped.add(_focus);
-    notifyListeners();
+  /// The answer for one class. If it already counts as attended, this is what
+  /// it was before, because skipping would change that.
+  AttendanceResult resultForClass(TodayClass c) => _resultOf(
+    c.subject,
+    except: c.status == ClassStatus.attended ? c.recordId : null,
+  );
+
+  void skip(TodayClass c) => mark(c, ClassStatus.skipped);
+
+  void undoSkip(TodayClass c) {
+    if (schedule.isHeld(c.slot, _today, _now)) {
+      mark(c, ClassStatus.attended);
+    } else {
+      _focusedSlot = c.slot.id;
+      _apply(BookChange(removedRecords: [c.recordId]));
+    }
   }
 
-  void undoFocused() {
-    _skipped.remove(_focus);
-    notifyListeners();
+  void mark(TodayClass c, ClassStatus status) {
+    _focusedSlot = c.slot.id;
+    final record = schedule.recordFor(_book, c.slot, _today, status);
+    _apply(BookChange(records: [record]));
   }
+
+  /// Classes on a holiday do not count at all.
+  void setHoliday(DateTime date, {required bool isHoliday}) => _apply(
+    isHoliday
+        ? BookChange(marks: {date: DayMark.holiday})
+        : BookChange(removedMarks: [date]),
+    evenIfEmpty: true,
+  );
 
   // Subjects.
 
-  AttendanceResult resultFor(String subject) {
-    final hours = _hoursOf(subject);
+  AttendanceResult resultFor(Subject subject) => _resultOf(subject);
+
+  AttendanceResult _resultOf(Subject subject, {String? except}) {
+    final hours = schedule.hoursOf(_book, subject, except: except);
     return calculateAttendance(
       attended: hours.attended,
       held: hours.held,
-      minimum: _minimum,
+      minimum: minimum,
       hoursPerClass: hours.hoursPerClass,
     );
   }
 
-  SubjectHours _hoursOf(String subject) {
-    final start = data.subjects[subject]!;
-    final size = start.hoursPerClass;
-    final added = _added[subject] ?? (attended: 0, missed: 0);
-    final skipped = _skipped
-        .where((i) => data.today[i].subject == subject)
-        .length;
-    return SubjectHours(
-      attended: start.attended + added.attended * size,
-      held: start.held + (added.attended + added.missed + skipped) * size,
-      hoursPerClass: size,
+  /// Adds a class that is not in the timetable.
+  void addClass(Subject subject, {required bool attended}) {
+    var stamp = _clock().microsecondsSinceEpoch;
+    while (_book.records.containsKey('added/$stamp')) {
+      stamp++;
+    }
+    final record = ClassRecord(
+      id: 'added/$stamp',
+      subjectId: subject.id,
+      date: _today,
+      hours: subject.hoursPerClass,
+      status: attended ? ClassStatus.attended : ClassStatus.skipped,
     );
-  }
-
-  void addClass(String subject, {required bool attended}) {
-    final old = _added[subject] ?? (attended: 0, missed: 0);
-    _added[subject] = attended
-        ? (attended: old.attended + 1, missed: old.missed)
-        : (attended: old.attended, missed: old.missed + 1);
-    notifyListeners();
+    _apply(BookChange(records: [record]));
   }
 
   /// All subjects together.
   AttendanceResult get total {
     var attended = 0, held = 0;
-    for (final subject in data.subjects.keys) {
-      final hours = _hoursOf(subject);
+    for (final subject in subjects) {
+      final hours = schedule.hoursOf(_book, subject);
       attended += hours.attended;
       held += hours.held;
     }
     return calculateAttendance(
       attended: attended,
       held: held,
-      minimum: _minimum,
+      minimum: minimum,
     );
   }
 
-  // Days off.
-
-  Set<int> get pickedDays => Set.unmodifiable(_picked);
-  bool get daysSaved => _daysSaved;
-
-  void toggleDay(int day) {
-    if (!_picked.remove(day)) _picked.add(day);
-    _daysSaved = false;
-    notifyListeners();
-  }
-
-  void pickOnly(Set<int> days) {
-    _picked
-      ..clear()
-      ..addAll(days);
-    _daysSaved = false;
-    notifyListeners();
-  }
-
-  void saveDays() {
-    _daysSaved = true;
-    notifyListeners();
-  }
-
-  DaysOffResult get daysOff => calculateDaysOff(
-    subjects: _allHours,
-    restOfToday: _restOfToday,
-    days: _comingHours,
-    picked: _picked,
-    minimum: _minimum,
-  );
-
-  /// The largest smaller choice that stays safe, or null.
-  Set<int>? get betterDaysOff => bestSmallerDaysOff(
-    subjects: _allHours,
-    restOfToday: _restOfToday,
-    days: _comingHours,
-    picked: _picked,
-    minimum: _minimum,
-  );
-
-  Map<String, SubjectHours> get _allHours => {
-    for (final subject in data.subjects.keys) subject: _hoursOf(subject),
-  };
-
-  List<Map<String, int>> get _comingHours => [
-    for (final day in data.comingDays) day.hours,
-  ];
-
-  Map<String, int> get _restOfToday {
-    final hours = <String, int>{};
-    for (final (i, c) in data.today.indexed) {
-      if (_skipped.contains(i)) continue;
-      final size = data.subjects[c.subject]!.hoursPerClass;
-      hours[c.subject] = (hours[c.subject] ?? 0) + size;
-    }
-    return hours;
-  }
+  ({SemesterScene scene, int hoursPerSquare}) get semester =>
+      grid.semesterGrid(_book, now: _now, semesterEnds: semesterEnds);
 
   // Settings.
 
-  void raiseMinimum() => _setMinimum(_minimum + AppConstants.minimumStep);
+  void raiseMinimum() => _setMinimum(minimum + AppConstants.minimumStep);
 
-  void lowerMinimum() => _setMinimum(_minimum - AppConstants.minimumStep);
+  void lowerMinimum() => _setMinimum(minimum - AppConstants.minimumStep);
 
   void _setMinimum(int value) {
     final next = value.clamp(
       AppConstants.minimumLowest,
       AppConstants.minimumHighest,
     );
-    if (next == _minimum) return;
-    _minimum = next;
-    _daysSaved = false;
+    if (next != minimum) _change(_settings.copyWith(minimum: next));
+  }
+
+  void toggleAskAfterClass() =>
+      _change(_settings.copyWith(askAfterClass: !askAfterClass));
+
+  void toggleWarnWhenLow() =>
+      _change(_settings.copyWith(warnWhenLow: !warnWhenLow));
+
+  void _change(AppSettings settings) {
+    _settings = settings;
+    _save(() => _settingsService.save(settings));
     notifyListeners();
   }
 
-  void toggleAskAfterClass() {
-    _askAfterClass = !_askAfterClass;
-    notifyListeners();
+  /// The app opens on Today from now on.
+  void finishIntro() {
+    if (_sample case final sample? when subjects.isEmpty) {
+      replaceTimetable(sample(_clock()));
+    }
+    _change(_settings.copyWith(introDone: true));
   }
 
-  void toggleWarnWhenLow() {
-    _warnWhenLow = !_warnWhenLow;
-    notifyListeners();
+  /// Starts over with a new timetable and its starting numbers.
+  void replaceTimetable(TimetableSetup setup) {
+    _book = AttendanceBook(subjects: setup.subjects, slots: setup.slots);
+    _picked = {};
+    _save(() => _database.saveTimetable(setup.subjects, setup.slots));
+    _change(
+      AppSettings(
+        minimum: minimum,
+        askAfterClass: askAfterClass,
+        warnWhenLow: warnWhenLow,
+        introDone: introDone,
+        semesterEnds: setup.semesterEnds,
+        personName: setup.personName,
+        className: setup.className,
+      ),
+    );
+    refresh();
   }
 
-  /// Back to how the app starts.
+  /// Deletes the database, the settings and everything in memory.
   void deleteEverything() {
-    _minimum = AppConstants.minimumDefault;
-    _focus = 0;
-    _askAfterClass = true;
-    _warnWhenLow = true;
-    _daysSaved = false;
-    _skipped.clear();
-    _picked.clear();
-    _added.clear();
+    _book = AttendanceBook();
+    _settings = const AppSettings();
+    _picked = {};
+    _focusedSlot = null;
+    _save(_database.deleteEverything);
+    _save(_settingsService.deleteEverything);
     notifyListeners();
   }
 }
