@@ -5,6 +5,7 @@ import '../models/subject.dart';
 import '../models/week_class.dart';
 import '../theme/app_colors.dart';
 import '../utils/dates.dart';
+import '../utils/photo_question.dart';
 import '../utils/week_draft.dart';
 import '../utils/week_grid_frame.dart';
 import 'week_grid_cell.dart';
@@ -75,6 +76,8 @@ class WeekGrid extends StatefulWidget {
     required this.onTap,
     required this.onHold,
     required this.onJoin,
+    this.doubts = const {},
+    this.lit = const {},
   });
 
   final WeekDraft draft;
@@ -87,6 +90,12 @@ class WeekGrid extends StatefulWidget {
   /// A long press that did not move.
   final void Function(int weekday, int row) onHold;
   final void Function(int weekday, int from, int to) onJoin;
+
+  /// Cells with a question mark, by their first row.
+  final Set<GridCell> doubts;
+
+  /// Cells that are black on white right now.
+  final Set<GridCell> lit;
 
   @override
   State<WeekGrid> createState() => _WeekGridState();
@@ -233,11 +242,17 @@ class _WeekGridState extends State<WeekGrid> {
     final placed = draft.at(day, row);
     final other = placed == null ? draft.inTheWay(day, row) : null;
     final item = placed?.item ?? other;
+    final place = (weekday: day, row: row);
+    final isDoubt = widget.doubts.contains(place);
+    final code = item == null ? null : widget.subjectOf(item.subjectId).code;
     return Positioned.fromRect(
       rect: cell(day, row, placed?.last ?? row),
       child: WeekGridCell(
-        code: item == null ? null : widget.subjectOf(item.subjectId).code,
-        label: _label(draft, day, row, placed?.last ?? row, item),
+        code: isDoubt ? '${code ?? ''} ?'.trim() : code,
+        label:
+            _label(draft, day, row, placed?.last ?? row, item) +
+            (isDoubt ? ', to check' : ''),
+        isLit: widget.lit.contains(place),
         isChosen: placed != null && item!.subjectId == widget.chosen?.id,
         isPlaced: placed != null,
         onTap: () {

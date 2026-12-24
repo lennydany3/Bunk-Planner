@@ -1,0 +1,16 @@
+{
+  "name": "bunk-planner-reader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

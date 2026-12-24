@@ -12,6 +12,7 @@ class WeekGridCell extends StatelessWidget {
     required this.label,
     required this.isChosen,
     required this.isPlaced,
+    this.isLit = false,
     required this.onTap,
     required this.onHold,
   });
@@ -26,6 +27,9 @@ class WeekGridCell extends StatelessWidget {
 
   /// Off for a cell with a class at another time in it.
   final bool isPlaced;
+
+  /// Black on white, for a cell that needs a look.
+  final bool isLit;
   final VoidCallback onTap;
   final VoidCallback? onHold;
 
@@ -40,6 +44,7 @@ class WeekGridCell extends StatelessWidget {
         padding: const EdgeInsets.only(right: gap, bottom: gap),
         child: DecoratedBox(
           decoration: BoxDecoration(
+            color: isLit ? AppColors.white : null,
             border: isPlaced ? null : Border.all(color: AppColors.line),
           ),
           child: switch (code) {
@@ -53,7 +58,7 @@ class WeekGridCell extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(2, 9, 2, 0),
               child: GridText(
                 code,
-                color: isChosen
+                color: isChosen || isLit
                     ? AppColors.black
                     : isPlaced
                     ? AppColors.white

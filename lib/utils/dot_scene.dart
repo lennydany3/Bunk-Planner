@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'photo_picture.dart';
+
 /// The looping clips in `assets/scenes/`.
 enum DotClip {
   road(40, 'A scooter on an open road'),
@@ -92,4 +94,18 @@ class QrScene extends DotScene {
 
   @override
   int get hashCode => rows.join('/').hashCode;
+}
+
+/// The photo that is being read, with a band moving over it.
+class PhotoScene extends DotScene {
+  const PhotoScene(this.picture);
+
+  final PhotoPicture picture;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PhotoScene && identical(other.picture, picture);
+
+  @override
+  int get hashCode => identityHashCode(picture);
 }

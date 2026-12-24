@@ -47,6 +47,12 @@ class FakeAccounts implements AccountService {
   }
 
   @override
+  Future<String?> token({bool isNew = false}) async => switch (uid) {
+    null => null,
+    final uid => isNew ? '$uid-new' : uid,
+  };
+
+  @override
   Future<void> signOut() async => uid = null;
 
   @override

@@ -11,6 +11,7 @@ import 'config/feature_flags.dart';
 import 'config/sample_data.dart';
 import 'providers/attendance_provider.dart';
 import 'providers/backup_provider.dart';
+import 'providers/photo_reader.dart';
 import 'providers/reminders.dart';
 import 'providers/week_editor.dart';
 import 'services/account_service.dart';
@@ -19,6 +20,8 @@ import 'services/clip_loader.dart';
 import 'services/cloud_service.dart';
 import 'services/draft_service.dart';
 import 'services/notification_service.dart';
+import 'services/photo_service.dart';
+import 'services/reader_service.dart';
 import 'services/settings_service.dart';
 import 'services/sync_store.dart';
 import 'theme/app_theme.dart';
@@ -43,9 +46,21 @@ Future<void> main() async {
     attendance: attendance,
     service: NotificationService(),
   )..start();
+  final accounts = AccountService();
+  final photos = PhotoReader(
+    attendance: attendance,
+    editor: editor,
+    accounts: accounts,
+    photos: PhotoService(),
+    reader: ReaderService(AppConstants.readerUrl),
+    isAvailable:
+        FeatureFlags.googleBackup &&
+        FeatureFlags.timetablePhoto &&
+        AppConstants.readerUrl != '',
+  );
   final backup = BackupProvider(
     attendance: attendance,
-    accounts: AccountService(),
+    accounts: accounts,
     cloud: CloudService(),
     store: SyncStore(),
     isAvailable: FeatureFlags.googleBackup,
@@ -58,6 +73,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: editor),
         ChangeNotifierProvider.value(value: reminders),
         ChangeNotifierProvider.value(value: backup),
+        ChangeNotifierProvider.value(value: photos),
       ],
       child: BunkPlannerApp(
         initialRoute: attendance.introDone ? AppRoutes.home : AppRoutes.intro,

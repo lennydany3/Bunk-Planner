@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:bunk_planner/config/app_routes.dart';
+import 'package:bunk_planner/models/reader_problem.dart';
 import 'package:bunk_planner/services/account_service.dart';
 import 'package:bunk_planner/widgets/tap_target.dart';
 import 'package:flutter/rendering.dart';
@@ -6,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_cloud.dart';
+import '../support/fake_photos.dart';
 import '../support/fakes.dart';
 import 'harness.dart';
 
@@ -119,6 +123,64 @@ void main() {
       check(tester, 'share');
       expectReachable('Send to class group', 'share');
     });
+  }
+
+  for (final (size, scale, ratio, insets) in phones) {
+    testWidgets(
+      'photo at ${size.width.round()} x ${size.height.round()}, text $scale',
+      (tester) async {
+        void check(String page) => checkPage(tester, size, page);
+        final reader = FakeReader()
+          ..problems.add(const ReaderException(ReaderProblem.busy, seconds: 1));
+        final answer = Completer<void>();
+        reader.wait = answer.future;
+        await startApp(
+          tester,
+          route: AppRoutes.addTimetable,
+          empty: true,
+          accounts: FakeAccounts(),
+          reader: reader,
+          size: size,
+          textScale: scale,
+          pixelRatio: ratio,
+          insets: insets,
+        );
+        check('add');
+        await tapText(tester, 'Upload timetable photo');
+        check('sign in');
+        await tapText(tester, 'Continue with Google');
+        check('camera or gallery');
+        await tapText(tester, 'Camera');
+        check('reading');
+        answer.complete();
+        await run(tester, 200);
+        check('busy');
+        await run(tester, 1000);
+        await tapText(tester, 'Try again');
+        await run(tester, 300);
+        check('elective');
+        await tapText(tester, 'Wearable Technology');
+        await tapText(tester, 'Continue');
+        await tapText(tester, 'Artificial Neural Networks');
+        await tapText(tester, 'Continue');
+        await run(tester, 300);
+        for (final yes in [
+          'Yes, Monday', 'Yes, ML', 'Yes, together', 'Yes, it counts', //
+          'That is right',
+        ]) {
+          check('question, $yes');
+          await tester.ensureVisible(find.text(yes));
+          await tapText(tester, yes);
+        }
+        check('all checked');
+        await tapText(tester, '< Back');
+        check('leaving');
+        await tapText(tester, 'Keep going');
+        await tapBlock(tester, RegExp('^Monday, 8:00'));
+        await run(tester, 100);
+        check('pick subject');
+      },
+    );
   }
 
   for (final (size, scale, ratio, insets) in phones) {

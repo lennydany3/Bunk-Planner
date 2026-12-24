@@ -10,6 +10,7 @@ import '../utils/dot_math.dart';
 import '../utils/dot_renderer.dart';
 import '../utils/dot_scene.dart';
 import '../utils/dot_sources.dart';
+import '../utils/photo_picture.dart';
 import 'frame_pacer.dart';
 import 'pixel_image.dart';
 
@@ -122,6 +123,7 @@ class _DotPictureState extends State<DotPicture> with PacedState {
       recorded: scene.recorded,
     ),
     QrScene(:final rows) => QrSource(rows),
+    PhotoScene(:final picture) => PhotoSource(picture),
   };
 
   void _show(_View view, {required bool animate}) {

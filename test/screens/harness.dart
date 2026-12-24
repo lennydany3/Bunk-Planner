@@ -7,6 +7,7 @@ import 'package:bunk_planner/models/app_settings.dart';
 import 'package:bunk_planner/models/sync_state.dart';
 import 'package:bunk_planner/providers/attendance_provider.dart';
 import 'package:bunk_planner/providers/backup_provider.dart';
+import 'package:bunk_planner/providers/photo_reader.dart';
 import 'package:bunk_planner/providers/reminders.dart';
 import 'package:bunk_planner/providers/week_editor.dart';
 import 'package:bunk_planner/services/clip_loader.dart';
@@ -19,6 +20,7 @@ import 'package:provider/provider.dart';
 
 import '../support/design_week.dart';
 import '../support/fake_cloud.dart';
+import '../support/fake_photos.dart';
 import '../support/fakes.dart';
 
 /// The Tuesday of the design, before the first class. The semester ends 30 Apr.
@@ -45,6 +47,8 @@ Future<AttendanceProvider> startApp(
   FakeAccounts? accounts,
   FakeCloud? cloud,
   bool hasBackup = true,
+  FakePhotos? photos,
+  FakeReader? reader,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -110,9 +114,19 @@ Future<AttendanceProvider> startApp(
     service: notifications ?? FakeNotifications(),
   )..start();
   addTearDown(reminders.dispose);
+  accounts ??= FakeAccounts(uid: signedIn ? 'ann' : null);
+  final photoReader = PhotoReader(
+    attendance: attendance,
+    editor: editor,
+    accounts: accounts,
+    photos: photos ?? FakePhotos(),
+    reader: reader ?? FakeReader(),
+    isAvailable: photos != null || reader != null,
+  );
+  addTearDown(photoReader.dispose);
   final backup = BackupProvider(
     attendance: attendance,
-    accounts: accounts ?? FakeAccounts(uid: signedIn ? 'ann' : null),
+    accounts: accounts,
     cloud: cloud ?? FakeCloud(),
     store: FakeStore(SyncState(isSignedIn: signedIn)),
     isAvailable: hasBackup,
@@ -131,6 +145,7 @@ Future<AttendanceProvider> startApp(
           ChangeNotifierProvider.value(value: editor),
           ChangeNotifierProvider.value(value: reminders),
           ChangeNotifierProvider.value(value: backup),
+          ChangeNotifierProvider.value(value: photoReader),
         ],
         child: BunkPlannerApp(initialRoute: route),
       ),

@@ -13,9 +13,37 @@ import '../../widgets/headline.dart';
 import '../../widgets/page_frame.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.onDone, this.pictureKey});
+  const LoginScreen({super.key, required this.onDone, this.pictureKey})
+    : line1 = 'Save your skips,',
+      line2 = 'on any phone.',
+      text =
+          'Sign in to back up your timetable and attendance. No account? '
+          'Everything still works on this phone.',
+      without = 'Continue without account',
+      onWithout = onDone;
 
-  /// Runs after choosing to continue without an account.
+  /// Before reading a photo, which needs an account.
+  const LoginScreen.forPhoto({
+    super.key,
+    required this.onDone,
+    required this.onWithout,
+  }) : line1 = 'Sign in to use this,',
+       line2 = "it's free.",
+       text =
+           'Everyone shares a small number of photos a day, so this part needs '
+           'an account.',
+       without = 'Type it in instead',
+       pictureKey = null;
+
+  final String line1;
+  final String line2;
+  final String text;
+
+  /// The button for people who do not want an account.
+  final String without;
+  final VoidCallback onWithout;
+
+  /// Runs after signing in, if nothing else has to be asked.
   final VoidCallback onDone;
   final Key? pictureKey;
 
@@ -24,11 +52,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const _usual =
-      'Sign in to back up your timetable and attendance. No account? '
-      'Everything still works on this phone.';
+  String get _usual => widget.text;
 
-  String _text = _usual;
+  late String _text = _usual;
   bool _isSigningIn = false;
 
   Future<void> _signIn() async {
@@ -76,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return PageFrame(
-      headline: const Headline('Save your skips,', 'on any phone.'),
+      headline: Headline(widget.line1, widget.line2),
       picture: DotPicture(
         key: widget.pictureKey,
         scene: const ClipScene(DotClip.door),
@@ -99,9 +125,9 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 12),
           AppButton.outlined(
-            'Continue without account',
+            widget.without,
             onPressed: () {
-              if (!_isSigningIn) widget.onDone();
+              if (!_isSigningIn) widget.onWithout();
             },
           ),
           const SizedBox(height: 22),

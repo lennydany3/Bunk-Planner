@@ -26,8 +26,18 @@ class AppButton extends StatelessWidget {
     this.style,
   }) : outlined = true;
 
+  /// Says what is still missing. Does nothing yet.
+  const AppButton.waiting(this.label, {super.key, this.height = 56})
+    : outlined = true,
+      onPressed = null,
+      semanticLabel = null,
+      fill = AppColors.black,
+      style = null;
+
   final String label;
-  final VoidCallback onPressed;
+
+  /// Null for [AppButton.waiting].
+  final VoidCallback? onPressed;
   final double height;
   final String? semanticLabel;
   final bool outlined;
@@ -36,30 +46,49 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TapTarget(
-      semanticLabel: semanticLabel ?? label,
-      onActivate: onPressed,
-      child: Container(
-        height: height,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        decoration: BoxDecoration(
-          color: fill,
-          border: outlined ? Border.all(color: AppColors.greyHeadline) : null,
-        ),
-        child: Center(
-          widthFactor: 1,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: (style ?? AppTextStyles.button).copyWith(
-                color: outlined ? AppColors.white : AppColors.black,
-              ),
+    final onPressed = this.onPressed;
+    final box = Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      decoration: BoxDecoration(
+        color: fill,
+        border: outlined
+            ? Border.all(
+                color: onPressed == null
+                    ? AppColors.tileBorder
+                    : AppColors.greyHeadline,
+              )
+            : null,
+      ),
+      child: Center(
+        widthFactor: 1,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: (style ?? AppTextStyles.button).copyWith(
+              color: onPressed == null
+                  ? AppColors.greyHeadline
+                  : outlined
+                  ? AppColors.white
+                  : AppColors.black,
             ),
           ),
         ),
       ),
     );
+    return onPressed == null
+        ? Semantics(
+            container: true,
+            label: label,
+            excludeSemantics: true,
+            child: box,
+          )
+        : TapTarget(
+            semanticLabel: semanticLabel ?? label,
+            onActivate: onPressed,
+            child: box,
+          );
   }
 }

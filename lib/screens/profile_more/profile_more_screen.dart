@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config/app_routes.dart';
 import '../../providers/attendance_provider.dart';
 import '../../providers/backup_provider.dart';
+import '../../providers/photo_reader.dart';
 import '../../providers/reminders.dart';
 import '../../providers/week_editor.dart';
 import '../../theme/app_colors.dart';
@@ -104,6 +105,7 @@ class _ProfileMoreScreenState extends State<ProfileMoreScreen> {
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
     final backup = context.watch<BackupProvider>();
+    final hasPhoto = context.read<PhotoReader>().isAvailable;
     final ends = attendance.semesterEnds;
     void logIn() => _open(AppRoutes.login);
     void openDetails() => _open(AppRoutes.editDetails);
@@ -115,7 +117,9 @@ class _ProfileMoreScreenState extends State<ProfileMoreScreen> {
         (
           'Timetable',
           'add classes',
-          () => _open(AppRoutes.classTimes, arguments: true),
+          () => hasPhoto
+              ? _open(AppRoutes.addTimetable)
+              : _open(AppRoutes.classTimes, arguments: true),
         )
       else
         (
@@ -123,6 +127,8 @@ class _ProfileMoreScreenState extends State<ProfileMoreScreen> {
           count == 1 ? '1 class' : '$count classes',
           () => _open(AppRoutes.week, arguments: 'Profile'),
         ),
+      if (count > 0 && hasPhoto)
+        ('New timetable', 'from a photo', () => _open(AppRoutes.addTimetable)),
       ('Your details', attendance.personName, openDetails),
       ('Semester ends', ends == null ? '' : dayAndMonth(ends), openDetails),
       (

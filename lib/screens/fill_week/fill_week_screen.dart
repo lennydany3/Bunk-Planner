@@ -40,23 +40,12 @@ class _FillWeekScreenState extends State<FillWeekScreen> {
   }
 
   void _done() {
-    final navigator = Navigator.of(context);
     final isSetup = !context.read<AttendanceProvider>().introDone;
-    final hasNew = context.read<WeekEditor>().save();
-    if (isSetup) {
-      navigator.pushNamed(AppRoutes.editSubjects);
-    } else if (hasNew) {
-      // New subjects still need their hours.
-      navigator.pushNamedAndRemoveUntil(
-        AppRoutes.editSubjects,
-        (route) => route.isFirst,
-      );
-    } else {
-      // Back to the week if it was opened from there.
-      navigator.popUntil(
-        (route) => route.isFirst || route.settings.name == AppRoutes.week,
-      );
-    }
+    AppRoutes.afterWeek(
+      Navigator.of(context),
+      isSetup: isSetup,
+      hasNew: context.read<WeekEditor>().save(),
+    );
   }
 
   void _tap(int weekday, int row) {

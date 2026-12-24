@@ -7,8 +7,7 @@ import '../../../models/week_class.dart';
 import '../../../providers/week_editor.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
-import '../../../utils/dates.dart';
-import '../../../widgets/line_row.dart';
+import '../../../widgets/other_times.dart';
 import '../../../widgets/week_grid.dart';
 import 'subject_buttons.dart';
 
@@ -35,7 +34,6 @@ class FillWeekBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final editor = context.watch<WeekEditor>();
     final draft = editor.draft;
-    final others = draft.atOtherTimes;
     return LayoutBuilder(
       builder: (context, constraints) {
         final isRoomy = constraints.maxHeight >= _roomForHints;
@@ -57,25 +55,11 @@ class FillWeekBody extends StatelessWidget {
                       onHold: onHold,
                       onJoin: onJoin,
                     ),
-                    if (others.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        'At other times',
-                        style: AppTextStyles.label.copyWith(
-                          color: AppColors.greyText,
-                        ),
-                      ),
-                      for (final c in others)
-                        LineRow(
-                          height: 48,
-                          leading:
-                              '${shortNameOfWeekday(c.weekday)} '
-                              '${clockTime(c.startMinute)}',
-                          leadingWidth: 100,
-                          title: editor.subject(c.subjectId).name,
-                          onTap: () => onEdit(c),
-                        ),
-                    ],
+                    OtherTimes(
+                      classes: draft.atOtherTimes,
+                      subjectOf: editor.subject,
+                      onTap: onEdit,
+                    ),
                     if (!isRoomy) const _Hints(),
                   ],
                 ),

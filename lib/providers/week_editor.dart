@@ -4,25 +4,33 @@ import '../models/period.dart';
 import '../models/subject.dart';
 import '../models/week_class.dart';
 import '../services/draft_service.dart';
+import '../utils/photo_question.dart';
+import '../utils/photo_week.dart';
 import '../utils/subject_code.dart';
 import '../utils/week_draft.dart';
 import 'attendance_provider.dart';
 
+part 'photo_check.dart';
+
 /// The week while it is being filled in. The real timetable only changes with
 /// [save].
-class WeekEditor extends ChangeNotifier {
+class WeekEditor extends ChangeNotifier with _PhotoCheck {
   WeekEditor({required this._attendance, required this._drafts}) {
     _attendance.addListener(notifyListeners);
   }
 
   static const _mostUndos = 20;
 
+  @override
   final AttendanceProvider _attendance;
   final DraftService _drafts;
 
   /// Null while nothing differs from the saved timetable.
+  @override
   WeekDraft? _draft;
+  @override
   final _before = <List<WeekClass>>[];
+  @override
   int? _chosen;
   Future<void> _writes = Future.value();
 
@@ -33,6 +41,7 @@ class WeekEditor extends ChangeNotifier {
     _draft = text == null ? null : WeekDraft.fromJson(text);
   }
 
+  @override
   WeekDraft get draft =>
       _draft?.onlySubjects({for (final s in _attendance.subjects) s.id}) ??
       _attendance.savedWeek;
@@ -41,6 +50,7 @@ class WeekEditor extends ChangeNotifier {
 
   List<Subject> get subjects => [..._attendance.subjects, ...draft.newSubjects];
 
+  @override
   Subject subject(int id) => subjects.firstWhere((s) => s.id == id);
 
   /// The subject that a tap puts into a cell. Null without subjects.
@@ -70,6 +80,7 @@ class WeekEditor extends ChangeNotifier {
   }
 
   /// From the editor of a single class. [next] is null to remove [old].
+  @override
   void replace(WeekClass old, WeekClass? next) =>
       _changeClasses(draft.replace(old, next));
 
@@ -103,7 +114,7 @@ class WeekEditor extends ChangeNotifier {
 
   void addSubject({required String name, required String code}) {
     final subject = Subject(
-      id: -draft.newSubjects.length - 1,
+      id: nextNewId(draft.newSubjects),
       name: name.trim(),
       code: code.trim(),
     );
@@ -117,12 +128,15 @@ class WeekEditor extends ChangeNotifier {
   bool save() {
     final done = draft;
     _attendance.saveWeek(done);
+    _saveClassName();
     discard();
     return done.newSubjects.isNotEmpty;
   }
 
   /// Back to the saved timetable.
   void discard() {
+    _photo = null;
+    _draftBefore = null;
     _draft = null;
     _before.clear();
     _chosen = null;
@@ -130,6 +144,7 @@ class WeekEditor extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
   void _changeClasses(WeekDraft next) {
     final old = draft;
     if (listEquals(old.classes, next.classes)) return;
@@ -139,8 +154,12 @@ class WeekEditor extends ChangeNotifier {
   }
 
   void _change(WeekDraft next) {
+    if (_photo case final photo?) {
+      _photo = photo.withDraft(next);
+    } else {
+      _store(next.toJson());
+    }
     _draft = next;
-    _store(next.toJson());
     notifyListeners();
   }
 

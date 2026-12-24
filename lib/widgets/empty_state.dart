@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 
 import '../config/app_routes.dart';
+import '../providers/photo_reader.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/dot_tone.dart';
@@ -39,9 +41,10 @@ class EmptyState extends StatelessWidget {
        tone = DotTone.go,
        button = AppButton(
          'Add classes',
-         onPressed: () =>
-             Navigator.of(context)
-                 .pushNamed(AppRoutes.classTimes, arguments: true),
+         onPressed: () => context.read<PhotoReader>().isAvailable
+             ? Navigator.of(context).pushNamed(AppRoutes.addTimetable)
+             : Navigator.of(context)
+                   .pushNamed(AppRoutes.classTimes, arguments: true),
        );
 
   final String topLeft;

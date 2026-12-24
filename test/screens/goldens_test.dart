@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:bunk_planner/config/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_cloud.dart';
+import '../support/fake_photos.dart';
 import 'harness.dart';
 
 /// One picture per design PNG, with the same name. Animations stand still.
@@ -98,6 +101,39 @@ void main() {
     await run(tester, 100);
     await tapText(tester, 'Week');
     await expectGolden(tester, '22_week');
+  });
+
+  testWidgets('photo', (tester) async {
+    final photos = FakePhotos();
+    final picture = await tester.runAsync(samplePicture);
+    if (picture != null) photos.picture = picture;
+    final answer = Completer<void>();
+    final reader = FakeReader()..wait = answer.future;
+    await startApp(
+      tester,
+      route: AppRoutes.addTimetable,
+      empty: true,
+      signedIn: true,
+      photos: photos,
+      reader: reader,
+    );
+    await expectGolden(tester, 'own_add_photo');
+    await tapText(tester, 'Upload timetable photo');
+    await tapText(tester, 'Gallery');
+    // The photo is not in the repo.
+    if (picture != null) await expectGolden(tester, '17_reading_photo');
+    answer.complete();
+    await run(tester, 300);
+    await tapText(tester, 'Wearable Technology');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Artificial Neural Networks');
+    await expectGolden(tester, '18_pick_elective');
+    await tapText(tester, 'Continue');
+    await run(tester, 300);
+    await tapText(tester, 'Yes, Monday');
+    await expectGolden(tester, '19_check_timetable');
+    await tapText(tester, 'Change it');
+    await expectGolden(tester, 'own_pick_subject');
   });
 
   testWidgets('two timetables', (tester) async {

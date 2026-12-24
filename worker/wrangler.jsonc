@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bunk-planner-reader",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Only our own status lines. Never a photo, a token or a reply.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // Created by the first deploy, which also writes its id here. Not a secret.
+  "kv_namespaces": [{ "binding": "STORE" }],
+  "vars": {
+    "FIREBASE_PROJECT": "bunk-planner-3",
+    "GROQ_MODEL": "qwen/qwen3.8-27b",
+    // Leave it empty for a model that cannot turn reasoning off.
+    "GROQ_REASONING": "none",
+    "DAILY_LIMIT": "35",
+    "PERSON_LIMIT": "5"
+  }
+}

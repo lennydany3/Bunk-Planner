@@ -75,6 +75,12 @@ class AccountService {
     }
   }
 
+  /// Proves to the photo reader who is asking. Null while signed out.
+  Future<String?> token({bool isNew = false}) async {
+    await start();
+    return _reach(() async => _auth.currentUser?.getIdToken(isNew));
+  }
+
   Future<void> signOut() async {
     await start();
     await _auth.signOut();

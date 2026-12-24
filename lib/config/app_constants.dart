@@ -7,4 +7,8 @@ abstract final class AppConstants {
   static const minimumHighest = 95;
   static const minimumStep = 5;
   static const minimumDefault = 75;
+
+  /// The Worker in `worker/` that reads timetable photos. Not a secret: it
+  /// only answers people who are signed in.
+  static const readerUrl = String.fromEnvironment('READER_URL');
 }
