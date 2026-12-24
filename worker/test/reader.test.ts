@@ -41,15 +41,17 @@ async function token(claims: object = {}, head: object = {}, key = pair.privateK
 }
 
 const jpeg = (n = 0) => Buffer.from([0xff, 0xd8, 0xff, n]).toString("base64");
-const good = {
+const rest = {
   kind: "timetable",
   class_name: "III CSE",
-  periods: [["8:00", "8:50"]],
   days: [{ day: "Mon", cells: [[1, 1, "CN"]] }],
   subjects: [],
   choices: [],
   unsure: [],
 };
+/** What Groq says, and what the app gets. */
+const said = { ...rest, columns: [[1, "8:00-8:50"]] };
+const good = { ...rest, periods: [["8:00", "8:50"]] };
 
 let store: Map<string, string>;
 let env: Env;
@@ -82,7 +84,7 @@ beforeEach(() => {
     PERSON_LIMIT: "5",
     GROQ_API_KEY: "secret-key",
   };
-  groq = [says(good)];
+  groq = [says(said)];
   asked = [];
   keyLoads = 0;
   logs = [];
@@ -202,12 +204,12 @@ test("Groq is busy: says how long, and does not count it", async () => {
   for (let i = 0; i < 7; i++) assert.deepEqual(await send(), refused(429, "busy", 38));
   groq = [() => Response.json({}, { status: 429, headers: { "retry-after": "4000" } })];
   assert.deepEqual(await send(), refused(429, "daily_limit"));
-  groq = [says(good)];
+  groq = [says(said)];
   assert.equal((await send()).status, 200);
 });
 
 test("a broken reply gets one more try", async () => {
-  groq = [says("{ broken"), says(good)];
+  groq = [says("{ broken"), says(said)];
   assert.equal((await send()).status, 200);
   assert.equal(asked.length, 2);
 
@@ -215,7 +217,7 @@ test("a broken reply gets one more try", async () => {
   assert.deepEqual(await send(jpeg(1)), refused(422, "unreadable"));
   assert.equal(asked.length, 4);
 
-  groq = [says({ kind: "timetable", periods: [], days: [] })];
+  groq = [says({ kind: "timetable", columns: [], days: [] })];
   assert.deepEqual(await send(jpeg(2)), refused(422, "unreadable"));
   assert.equal(asked.length, 5); // The fifth read of the day, so no second try.
 });
@@ -255,4 +257,32 @@ test("only one route", async () => {
   const get = (path: string) => worker.fetch(new Request(`https://reader${path}`), env);
   assert.equal((await get("/")).status, 404);
   assert.equal((await get("/v1/timetable")).status, 405);
+});
+
+test("breaks and lunch leave a gap, and are never a class", async () => {
+  const columns = (numbers: unknown[]) =>
+    [
+      "8.00-8:50", "8:50-9:40", "9:40 -10:30", "10:30-10:50", "10:50\u201311:40",
+      "11:40 to 12:30", "12:30-1:15", "1:15-2:00", "2:00-2:45",
+    ].map((time, i) => [numbers[i], time]);
+  const periods = [
+    ["8.00", "8:50"], ["8:50", "9:40"], ["9:40", "10:30"], ["10:50", "11:40"],
+    ["11:40", "12:30"], ["1:15", "2:00"], ["2:00", "2:45"],
+  ];
+  const cases: [unknown[], number, number][] = [
+    [[1, 2, 3, null, 4, 5, null, 6, 7], 4, 6],
+    [[1, 2, 3, "BREAK", 4, 5, "Lunch", 6, 7], 4, 6],
+    [[1, 2, 3, null, 5, 6, null, 8, 9], 5, 8], // Counted the breaks as well.
+  ];
+  for (const [i, [numbers, lab, last]] of cases.entries()) {
+    const cells = [[lab, 2, "CN LAB"], [last, 2, "ML LAB"], [12, 1, "X"]];
+    groq = [
+      says({ ...rest, columns: columns(numbers), days: [{ day: null, cells }], unsure: [[1, last, "cut"]] }),
+    ];
+    const { body } = await send(jpeg(i));
+    assert.deepEqual(body.periods, periods);
+    assert.deepEqual(body.days[0].cells, [[4, 2, "CN LAB"], [6, 2, "ML LAB"], [12, 1, "X"]]);
+    assert.deepEqual(body.unsure, [[1, 6, "cut"]]);
+    assert.equal(body.columns, undefined);
+  }
 });
