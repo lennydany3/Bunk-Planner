@@ -1,0 +1,10 @@
+/// Fixed values that are not colours, text styles or routes.
+abstract final class AppConstants {
+  static const appName = 'Bunk Planner';
+
+  // The minimum attendance is a user setting. These are its limits.
+  static const minimumLowest = 50;
+  static const minimumHighest = 95;
+  static const minimumStep = 5;
+  static const minimumDefault = 75;
+}
