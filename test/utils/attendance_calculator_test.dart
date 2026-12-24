@@ -93,11 +93,29 @@ void main() {
       'ML Lab': SubjectHours(attended: 30, held: 36, hoursPerClass: 2),
       'Networks': SubjectHours(attended: 44, held: 50),
     };
-    const today = {'DBMS': 1, 'Maths': 1, 'OS': 1, 'ML Lab': 2};
+    const today = {
+      'DBMS': [1],
+      'Maths': [1],
+      'OS': [1],
+      'ML Lab': [2],
+    };
     const days = [
-      {'DBMS': 1, 'Maths': 1, 'OS': 1, 'Networks': 1},
-      {'DBMS': 1, 'Maths': 1, 'Networks': 1},
-      {'DBMS': 1, 'Maths': 2, 'ML Lab': 2},
+      {
+        'DBMS': [1],
+        'Maths': [1],
+        'OS': [1],
+        'Networks': [1],
+      },
+      {
+        'DBMS': [1],
+        'Maths': [1],
+        'Networks': [1],
+      },
+      {
+        'DBMS': [1],
+        'Maths': [1, 1],
+        'ML Lab': [2],
+      },
     ];
     const wed = 0, thu = 1, fri = 2;
 
@@ -167,7 +185,10 @@ void main() {
       },
       restOfToday: const {},
       days: const [
-        {'Low': 1, 'Lab': 2},
+        {
+          'Low': [1],
+          'Lab': [2],
+        },
       ],
       picked: const {0},
       minimum: 75,
@@ -175,5 +196,35 @@ void main() {
     expect(result.lowest!.name, 'Low');
     expect(result.lowest!.result.skipsLeft, greaterThan(0));
     expect(result.outcome, DaysOffOutcome.onlyJustSafe);
+  });
+
+  test('a lab costs its own hours, phase 6 spec section 1', () {
+    int skips(int attended, int hours) => calculateAttendance(
+      attended: attended,
+      held: 24,
+      minimum: 75,
+      hoursPerClass: hours,
+    ).skipsLeft;
+    expect(skips(20, 1), 2);
+    expect(skips(20, 2), 1);
+    expect(skips(19, 1), 1);
+    expect(skips(19, 2), 0);
+  });
+
+  test('days off count real classes of different lengths', () {
+    final result = calculateDaysOff(
+      subjects: const {'CN': SubjectHours(attended: 40, held: 44)},
+      restOfToday: const {},
+      days: const [
+        {
+          'CN': [1, 2],
+        },
+      ],
+      picked: const {0},
+      minimum: 75,
+    );
+    expect(result.lowest!.classesMissed, 2);
+    expect(result.lowest!.result.held, 47);
+    expect(result.lowest!.result.attended, 40);
   });
 }

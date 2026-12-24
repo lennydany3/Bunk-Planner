@@ -1,3 +1,5 @@
+import 'class_slot.dart';
+
 enum ClassStatus { attended, skipped, cancelled }
 
 /// One class that counts, or that was cancelled.
@@ -9,6 +11,8 @@ class ClassRecord {
     required this.hours,
     required this.status,
     this.slotId,
+    this.startMinute,
+    this.endMinute,
   });
 
   final String id;
@@ -20,6 +24,22 @@ class ClassRecord {
   /// The weekly class it belongs to. Null for one added by hand.
   final int? slotId;
 
+  /// When it was, also after the weekly class moved. Null if not known.
+  final int? startMinute;
+  final int? endMinute;
+
+  /// The same record for a weekly class that took the place of the old one.
+  ClassRecord on(ClassSlot slot, String id) => ClassRecord(
+    id: id,
+    subjectId: subjectId,
+    date: date,
+    hours: hours,
+    status: status,
+    slotId: slot.id,
+    startMinute: startMinute,
+    endMinute: endMinute,
+  );
+
   ClassRecord withStatus(ClassStatus status) => ClassRecord(
     id: id,
     subjectId: subjectId,
@@ -27,5 +47,7 @@ class ClassRecord {
     hours: hours,
     status: status,
     slotId: slotId,
+    startMinute: startMinute,
+    endMinute: endMinute,
   );
 }

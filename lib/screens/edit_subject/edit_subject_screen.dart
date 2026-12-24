@@ -7,10 +7,11 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/answers.dart';
 import '../../utils/attendance_calculator.dart';
+import '../../utils/subject_code.dart';
 import '../../widgets/app_button.dart';
+import '../../widgets/ask_bar.dart';
 import '../../widgets/confirm_button.dart';
 import '../../widgets/edit_page.dart';
-import '../../widgets/stepper_row.dart';
 import '../../widgets/text_row.dart';
 
 /// Name and hours of one subject.
@@ -25,13 +26,14 @@ class EditSubjectScreen extends StatefulWidget {
 }
 
 class _EditSubjectScreenState extends State<EditSubjectScreen> {
-  static const _longestClass = 6;
-
   late final AttendanceProvider _attendance = context.read();
   final _name = TextEditingController();
   final _attended = TextEditingController();
   final _held = TextEditingController();
-  int _hoursPerClass = 1;
+  final _code = TextEditingController();
+
+  /// Asks before the marked classes of this subject are cleared.
+  bool _asking = false;
 
   /// A problem with the name is only shown after trying to save.
   bool _triedToSave = false;
@@ -44,18 +46,18 @@ class _EditSubjectScreenState extends State<EditSubjectScreen> {
       _name.text = subject.name;
       _attended.text = '${now.attended}';
       _held.text = '${now.held}';
-      _hoursPerClass = subject.hoursPerClass;
+      _code.text = subject.code;
     }
-    for (final field in [_name, _attended, _held]) {
+    for (final field in [_name, _code, _attended, _held]) {
       field.addListener(_changed);
     }
   }
 
-  void _changed() => setState(() {});
+  void _changed() => setState(() => _asking = false);
 
   @override
   void dispose() {
-    for (final field in [_name, _attended, _held]) {
+    for (final field in [_name, _code, _attended, _held]) {
       field.dispose();
     }
     super.dispose();
@@ -68,6 +70,10 @@ class _EditSubjectScreenState extends State<EditSubjectScreen> {
     if (_name.text.trim().isEmpty) return 'Give it a name.';
     if (_attendance.isNameTaken(_name.text, by: widget.subject)) {
       return 'You already have that one.';
+    }
+    if (_code.text.trim().isNotEmpty &&
+        _attendance.isCodeTaken(_code.text, by: widget.subject)) {
+      return 'That short name is taken.';
     }
     return null;
   }
@@ -87,28 +93,30 @@ class _EditSubjectScreenState extends State<EditSubjectScreen> {
       attended: _attendedHours,
       held: _heldHours,
       minimum: _attendance.minimum,
-      hoursPerClass: _hoursPerClass,
+      hoursPerClass: _usualHours,
     );
     return '${result.percentLabel}, ${subjectStatus(result)}';
   }
 
-  void _step(int by) => setState(
-    () => _hoursPerClass = (_hoursPerClass + by).clamp(1, _longestClass),
-  );
+  int get _usualHours => switch (widget.subject) {
+    null => 1,
+    final subject => _attendance.usualHours(subject),
+  };
 
-  void _save() {
+  void _save({bool clearHistory = false}) {
     if (_hoursProblem != null || _nameProblem != null) {
       setState(() => _triedToSave = true);
       return;
     }
-    _attendance.saveSubject(
+    final saved = _attendance.saveSubject(
       old: widget.subject,
       name: _name.text,
+      code: _code.text,
       attended: _attendedHours,
       held: _heldHours,
-      hoursPerClass: _hoursPerClass,
+      clearHistory: clearHistory,
     );
-    Navigator.of(context).pop();
+    saved ? Navigator.of(context).pop() : setState(() => _asking = true);
   }
 
   @override
@@ -118,7 +126,8 @@ class _EditSubjectScreenState extends State<EditSubjectScreen> {
       line1: name.isEmpty ? 'New subject,' : '$name,',
       line2: 'where are you now?',
       rows: [
-        TextRow(title: 'Name', controller: _name),
+        TextRow(title: 'Name', controller: _name, longest: 40),
+        TextRow(title: 'Short name', controller: _code, longest: longestCode),
         TextRow(
           title: 'Hours attended',
           controller: _attended,
@@ -132,12 +141,6 @@ class _EditSubjectScreenState extends State<EditSubjectScreen> {
           longest: 3,
           isLast: true,
         ),
-        StepperRow(
-          title: 'Hours per class',
-          value: '$_hoursPerClass',
-          onLess: () => _step(-1),
-          onMore: () => _step(1),
-        ),
       ],
       note: Semantics(
         liveRegion: true,
@@ -146,6 +149,17 @@ class _EditSubjectScreenState extends State<EditSubjectScreen> {
           style: AppTextStyles.bodySmall.copyWith(color: AppColors.white),
         ),
       ),
+      ask: _asking
+          ? AskBar(
+              question:
+                  "These hours don't fit the classes already marked. Clear "
+                  'those and use your numbers?',
+              yes: 'Clear them',
+              onYes: () => _save(clearHistory: true),
+              no: 'Go back',
+              onNo: () => setState(() => _asking = false),
+            )
+          : null,
       buttons: [
         AppButton('Save', onPressed: _save),
         if (widget.subject case final subject?)

@@ -25,6 +25,7 @@ class PageFrame extends StatelessWidget {
     this.onPicture,
     this.contentGap = 0,
     required this.content,
+    this.contentScrolls = true,
     this.bottom = const SizedBox.shrink(),
   });
 
@@ -46,6 +47,9 @@ class PageFrame extends StatelessWidget {
   final Widget? onPicture;
   final double contentGap;
   final Widget content;
+
+  /// Off for content that fits itself into the height it gets.
+  final bool contentScrolls;
 
   /// Includes its own space to the bottom edge.
   final Widget bottom;
@@ -91,10 +95,15 @@ class PageFrame extends StatelessWidget {
           id: _Slot.content,
           child: GlitchLayer(
             tone: tone,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: sideMargin),
-              child: content,
-            ),
+            child: contentScrolls
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: sideMargin),
+                    child: content,
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: sideMargin),
+                    child: content,
+                  ),
           ),
         ),
         LayoutId(

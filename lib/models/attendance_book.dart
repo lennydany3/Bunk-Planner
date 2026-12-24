@@ -1,5 +1,6 @@
 import 'class_record.dart';
 import 'class_slot.dart';
+import 'period.dart';
 import 'subject.dart';
 
 enum DayMark { dayOff, holiday }
@@ -9,6 +10,7 @@ class AttendanceBook {
   AttendanceBook({
     List<Subject> subjects = const [],
     List<ClassSlot> slots = const [],
+    this.periods = const [],
     Map<String, ClassRecord>? records,
     Map<DateTime, DayMark>? dayMarks,
   }) : subjects = [...subjects],
@@ -19,6 +21,9 @@ class AttendanceBook {
   final List<Subject> subjects;
   final List<ClassSlot> slots;
 
+  /// The rows of the grid. Empty if they were never entered.
+  List<Period> periods;
+
   /// By record id.
   final Map<String, ClassRecord> records;
 
@@ -26,6 +31,16 @@ class AttendanceBook {
   final Map<DateTime, DayMark> dayMarks;
 
   Subject subject(int id) => subjects.firstWhere((s) => s.id == id);
+
+  /// The shortest of its weekly classes.
+  int usualHours(Subject subject) {
+    int? least;
+    for (final slot in slots) {
+      if (slot.subjectId != subject.id) continue;
+      if (least == null || slot.hours < least) least = slot.hours;
+    }
+    return least ?? subject.hoursPerClass;
+  }
 
   bool isHoliday(DateTime date) => dayMarks[date] == DayMark.holiday;
 
@@ -44,6 +59,7 @@ class AttendanceBook {
       final i = slots.indexWhere((s) => s.id == slot.id);
       i < 0 ? slots.add(slot) : slots[i] = slot;
     }
+    periods = change.periods ?? periods;
     change.removedRecords.forEach(records.remove);
     for (final record in change.records) {
       records[record.id] = record;
@@ -60,6 +76,7 @@ class BookChange {
     this.removedSubjects = const [],
     this.slots = const [],
     this.removedSlots = const [],
+    this.periods,
     this.records = const [],
     this.removedRecords = const [],
     this.marks = const {},
@@ -73,6 +90,9 @@ class BookChange {
   final List<ClassSlot> slots;
   final List<int> removedSlots;
 
+  /// Null leaves them as they are.
+  final List<Period>? periods;
+
   /// New records, or new versions of old ones.
   final List<ClassRecord> records;
   final List<String> removedRecords;
@@ -84,6 +104,7 @@ class BookChange {
       removedSubjects.isEmpty &&
       slots.isEmpty &&
       removedSlots.isEmpty &&
+      periods == null &&
       records.isEmpty &&
       removedRecords.isEmpty &&
       marks.isEmpty &&

@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../config/app_routes.dart';
 import '../../config/feature_flags.dart';
-
 import '../../widgets/app_page.dart';
 import '../../widgets/page_glitch.dart';
 import '../add_timetable/add_timetable_screen.dart';
@@ -64,7 +63,8 @@ class _IntroShellState extends State<IntroShell>
 
   void _next() => _goTo(_index + 1);
 
-  void _typeIn() => Navigator.of(context).pushNamed(AppRoutes.editSubjects);
+  void _typeIn() =>
+      Navigator.of(context).pushNamed(AppRoutes.classTimes, arguments: true);
 
   @override
   Widget build(BuildContext context) {

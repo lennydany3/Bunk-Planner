@@ -7,8 +7,10 @@ import 'config/app_constants.dart';
 import 'config/app_routes.dart';
 import 'config/sample_data.dart';
 import 'providers/attendance_provider.dart';
+import 'providers/week_editor.dart';
 import 'services/attendance_database.dart';
 import 'services/clip_loader.dart';
+import 'services/draft_service.dart';
 import 'services/settings_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/dot_scene.dart';
@@ -25,10 +27,14 @@ Future<void> main() async {
         ? sampleTimetable
         : null,
   );
-  await attendance.load();
+  final editor = WeekEditor(attendance: attendance, drafts: DraftService());
+  await Future.wait([attendance.load(), editor.load()]);
   runApp(
-    ChangeNotifierProvider.value(
-      value: attendance,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: attendance),
+        ChangeNotifierProvider.value(value: editor),
+      ],
       child: BunkPlannerApp(
         initialRoute: attendance.introDone ? AppRoutes.home : AppRoutes.intro,
       ),

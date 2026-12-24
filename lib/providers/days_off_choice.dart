@@ -71,7 +71,19 @@ mixin _DaysOffChoice on ChangeNotifier {
     _picked = _picked.where(days.contains).toSet();
   }
 
-  DaysOffResult get daysOff => calculateDaysOff(
+  DaysOffResult get daysOff {
+    final result = _daysOff;
+    return DaysOffResult(result.outcome, [
+      for (final s in result.subjects)
+        DaysOffSubject(
+          name: _book.subjects.firstWhere((b) => b.name == s.name).shortName,
+          classesMissed: s.classesMissed,
+          result: s.result,
+        ),
+    ]);
+  }
+
+  DaysOffResult get _daysOff => calculateDaysOff(
     subjects: _allHours,
     restOfToday: _hoursToCome(_today),
     days: [for (final day in comingDays) _hoursToCome(day)],
@@ -93,7 +105,7 @@ mixin _DaysOffChoice on ChangeNotifier {
       subject.name: schedule.hoursOf(_book, subject),
   };
 
-  Map<String, int> _hoursToCome(DateTime day) => schedule.hoursToCome(
+  Map<String, List<int>> _hoursToCome(DateTime day) => schedule.hoursToCome(
     _book,
     day,
     now: _now,

@@ -100,6 +100,7 @@ void main() {
         Future<void> open(String route) => startApp(
           tester,
           route: route,
+          introDone: true,
           size: size,
           textScale: scale,
           pixelRatio: ratio,
@@ -122,12 +123,42 @@ void main() {
         await run(tester, 100);
         await show('Remove');
         await show('< Back');
-        await show('Continue');
-        await show('Tuesday');
-        await show('ML Lab');
+        await show('Timetable');
+        await tester.longPress(
+          find.bySemanticsLabel(RegExp('^Tuesday, 9.*')).first,
+        );
+        await run(tester, 100);
+        checkPage(tester, size, 'grid');
+        await show('+ Sat');
+        await show('Times');
+        await show('Lunch after 3');
+        await tapBlock(tester, RegExp('^Class 2,'));
+        checkPage(tester, size, 'one class time');
         await show('Save');
-        await show('Done');
-        await show('Continue');
+        await show('+ New');
+        await show('Add');
+      },
+    );
+
+    testWidgets(
+      'a full week at ${size.width.round()} x ${size.height.round()}, '
+      'text $scale',
+      (tester) async {
+        await startApp(
+          tester,
+          route: AppRoutes.fillWeek,
+          withDesignWeek: true,
+          size: size,
+          textScale: scale,
+          pixelRatio: ratio,
+          insets: insets,
+        );
+        checkPage(tester, size, 'grid');
+        await tapText(tester, '+ Sat');
+        checkPage(tester, size, 'grid with Saturday');
+        for (final text in ['+ New', 'Times', 'Done, 28 classes']) {
+          expect(find.text(text).hitTestable(), findsOneWidget, reason: text);
+        }
       },
     );
   }

@@ -2,6 +2,7 @@ import 'package:bunk_planner/config/sample_data.dart';
 import 'package:bunk_planner/models/class_record.dart';
 import 'package:bunk_planner/models/subject.dart';
 import 'package:bunk_planner/models/timetable_setup.dart';
+import 'package:bunk_planner/models/week_class.dart';
 import 'package:bunk_planner/providers/attendance_provider.dart';
 import 'package:bunk_planner/services/attendance_database.dart';
 import 'package:bunk_planner/services/settings_service.dart';
@@ -328,7 +329,6 @@ void main() {
         name: 'Databases',
         attended: 45,
         held: 55,
-        hoursPerClass: 1,
       );
       expect(hours('Databases'), (45, 55));
       expect(attendance.today.first.status, ClassStatus.attended);
@@ -338,16 +338,19 @@ void main() {
       expect(attendance.subjects.first.name, 'Databases');
     });
 
-    test('totals below what is recorded win', () async {
+    test('totals below what is recorded only win after a yes', () async {
       goTo(DateTime(2026, 3, 27, 18));
       expect(hours('Maths'), (36, 45));
-      attendance.saveSubject(
+      bool save({required bool clearHistory}) => attendance.saveSubject(
         old: named('Maths'),
         name: 'Maths',
         attended: 2,
         held: 3,
-        hoursPerClass: 1,
+        clearHistory: clearHistory,
       );
+      expect(save(clearHistory: false), false);
+      expect(hours('Maths'), (36, 45));
+      expect(save(clearHistory: true), true);
       expect(hours('Maths'), (2, 3));
       attendance.refresh(); // Today's classes are not counted again.
       await restart();
@@ -356,19 +359,96 @@ void main() {
       expect(hours('Maths'), (3, 4));
     });
 
-    test('longer classes count from now on', () {
+    /// Saves the week with [old] replaced by [next].
+    void change(WeekClass? old, WeekClass? next) =>
+        attendance.saveWeek(attendance.savedWeek.replace(old, next));
+
+    WeekClass onTuesday(String name) => attendance.savedWeek.classes.firstWhere(
+      (c) => c.weekday == DateTime.tuesday && c.subjectId == named(name).id,
+    );
+
+    test('longer classes count from now on', () async {
       goTo(DateTime(2026, 3, 24, 18));
-      final (attended, held) = hours('DBMS');
+      final week = attendance.savedWeek;
+      attendance.saveWeek(
+        week.withClasses([
+          for (final c in week.classes)
+            c.subjectId == named('DBMS').id ? c.copyWith(hours: 2) : c,
+        ]),
+      );
+      expect(hours('DBMS'), (40, 50)); // Today was one hour.
+      goTo(DateTime(2026, 3, 25, 18));
+      expect(hours('DBMS'), (42, 52));
+      await restart();
+      expect(hours('DBMS'), (42, 52));
+    });
+
+    test('Today uses the hours of the class, Subjects the shortest', () {
       attendance.saveSubject(
         old: named('DBMS'),
         name: 'DBMS',
-        attended: attended,
-        held: held,
-        hoursPerClass: 2,
+        attended: 20,
+        held: 24,
       );
+      final dbms = onTuesday('DBMS');
+      change(dbms, dbms.copyWith(hours: 2));
+      final today = attendance.today.first;
+      expect(attendance.resultForClass(today).skipsLeft, 1);
+      expect(attendance.resultFor(named('DBMS')).skipsLeft, 2);
+      attendance.skip(today);
+      expect(hours('DBMS'), (20, 26));
+    });
+
+    test('a week that did not change keeps every id', () {
+      attendance.skip(attendance.today.first);
+      final before = attendance.today.map((c) => c.recordId).toList();
+      final week = attendance.savedWeek;
+      attendance.saveWeek(week.withClasses(week.classes.reversed.toList()));
+      expect(attendance.today.map((c) => c.recordId), before);
+      expect(attendance.today.first.isSkipped, true);
+    });
+
+    test('moving a class of today counts it once', () async {
+      WeekClass later(WeekClass c, int minutes) => c.copyWith(
+        startMinute: c.startMinute + minutes,
+        endMinute: c.endMinute + minutes,
+      );
+      // Over, and then moved to end later: 10:00 to 11:00.
+      goTo(DateTime(2026, 3, 24, 11, 5));
       expect(hours('DBMS'), (40, 50));
-      goTo(DateTime(2026, 3, 25, 18));
-      expect(hours('DBMS'), (42, 52));
+      final dbms = onTuesday('DBMS');
+      change(dbms, later(dbms, -30));
+      expect(hours('DBMS'), (40, 50));
+      final again = onTuesday('DBMS');
+      attendance.saveWeek(
+        attendance.savedWeek.withClasses([
+          for (final c in attendance.savedWeek.classes)
+            if (c != again && c != onTuesday('Maths')) c,
+          later(again, 60),
+        ]),
+      );
+      goTo(DateTime(2026, 3, 24, 18));
+      expect(hours('DBMS'), (40, 50));
+      await restart();
+      expect(hours('DBMS'), (40, 50));
+      goTo(DateTime(2026, 3, 31, 18)); // Counts again next week.
+      expect(hours('DBMS'), (44, 54));
+    });
+
+    test('a class moved to before now still counts today', () {
+      goTo(DateTime(2026, 3, 24, 13, 55)); // OS ends at 2:00.
+      expect(hours('OS'), (35, 48));
+      final os = onTuesday('OS');
+      change(os, os.copyWith(endMinute: 13 * 60 + 50));
+      expect(hours('OS'), (36, 49));
+    });
+
+    test('a skip marked ahead moves along with its class', () {
+      attendance.skip(attendance.today.first);
+      final dbms = onTuesday('DBMS');
+      change(dbms, dbms.copyWith(endMinute: dbms.endMinute - 5));
+      expect(attendance.today.first.isSkipped, true);
+      expect(hours('DBMS'), (39, 50));
     });
 
     test('a removed subject takes its classes along', () async {
@@ -383,20 +463,22 @@ void main() {
 
     test('moving or removing a class leaves the past alone', () async {
       goTo(DateTime(2026, 3, 24, 18));
-      final dbms = attendance.classesOn(DateTime.tuesday).first;
-      attendance.saveClass(
-        old: dbms,
-        subject: named('DBMS'),
-        weekday: DateTime.monday,
-        startMinute: 600,
-        endMinute: 660,
+      final dbms = onTuesday('DBMS');
+      change(
+        dbms,
+        WeekClass(
+          subjectId: dbms.subjectId,
+          weekday: DateTime.monday,
+          startMinute: 600,
+          endMinute: 660,
+          hours: 1,
+        ),
       );
       expect(hours('DBMS'), (40, 50));
       await restart();
       expect(hours('DBMS'), (40, 50));
-      expect(attendance.classesOn(DateTime.tuesday), hasLength(3));
-      final maths = attendance.classesOn(DateTime.tuesday).first;
-      attendance.removeClass(maths);
+      expect(attendance.today, hasLength(3));
+      change(onTuesday('Maths'), null);
       expect(hours('Maths'), (32, 41));
       goTo(DateTime(2026, 3, 30, 18)); // Monday.
       expect(hours('DBMS'), (44, 54)); // Tue, Wed, Thu, Fri, Mon.
@@ -404,26 +486,43 @@ void main() {
 
     test('removing a class skipped ahead of time takes the skip back', () {
       attendance.skip(attendance.today.first);
-      attendance.removeClass(attendance.classesOn(DateTime.tuesday).first);
+      change(onTuesday('DBMS'), null);
       expect(hours('DBMS'), (39, 49));
     });
 
     test('a class added during the day counts once it ends', () {
       goTo(DateTime(2026, 3, 24, 16, 30));
-      attendance.saveClass(
-        subject: named('Networks'),
-        weekday: DateTime.tuesday,
-        startMinute: 15 * 60, // Already over.
-        endMinute: 16 * 60,
-      );
-      attendance.saveClass(
-        subject: named('Networks'),
-        weekday: DateTime.tuesday,
-        startMinute: 16 * 60,
-        endMinute: 17 * 60,
-      );
+      for (final hour in [15, 16]) {
+        // The first one is already over.
+        change(
+          null,
+          WeekClass(
+            subjectId: named('Networks').id,
+            weekday: DateTime.tuesday,
+            startMinute: hour * 60,
+            endMinute: hour * 60 + 60,
+            hours: 1,
+          ),
+        );
+      }
       goTo(DateTime(2026, 3, 24, 18));
       expect(hours('Networks'), (45, 51));
+    });
+
+    test('new subjects and periods are saved with the week', () async {
+      final week = attendance.savedWeek
+          .withSubject(const Subject(id: -1, name: 'Art', code: 'os'))
+          .withSaturday();
+      attendance.saveWeek(week.tap(DateTime.saturday, 0, -1));
+      await restart();
+      final art = named('Art');
+      expect(art.id, 6);
+      expect(art.code, 'os2'); // OS is taken.
+      expect(hours('Art'), (0, 0));
+      expect(attendance.classesPerWeek(art), 1);
+      expect(attendance.savedWeek.showSaturday, true);
+      expect(attendance.savedWeek.periods, week.periods);
+      expect(attendance.classesPerWeek(named('DBMS')), 4);
     });
 
     test('undo last only takes back what was added today', () async {

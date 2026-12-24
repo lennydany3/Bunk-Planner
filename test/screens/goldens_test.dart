@@ -53,33 +53,40 @@ void main() {
     await expectGolden(tester, '16_profile_more');
   });
 
+  testWidgets('phase 6 grid', (tester) async {
+    await startApp(tester, route: AppRoutes.fillWeek, withDesignWeek: true);
+    await expectGolden(tester, '20_fill_week');
+    await startApp(tester, route: AppRoutes.classTimes, withDesignWeek: true);
+    // The design has the five rows with class 6 chosen.
+    await tapBlock(tester, RegExp('^Class 6,'));
+    await tapText(tester, 'Change all classes');
+    await expectGolden(tester, '21_class_times');
+  });
+
   // These have no design PNG. They keep the approved layouts as they are.
   testWidgets('entering a timetable', (tester) async {
-    await startApp(tester, route: AppRoutes.editSubjects);
-    await expectGolden(tester, '20_edit_subjects');
+    await startApp(tester, route: AppRoutes.editSubjects, introDone: true);
+    await expectGolden(tester, 'own_edit_subjects');
     await tapText(tester, 'DBMS');
-    await expectGolden(tester, '21_edit_subject');
+    await expectGolden(tester, 'own_edit_subject');
     await tapText(tester, '< Back');
-    await tapText(tester, 'Continue');
-    await expectGolden(tester, '22_edit_week');
-    await tapText(tester, 'Tuesday');
-    await expectGolden(tester, '23_edit_day');
-    await tapText(tester, 'Maths');
-    await expectGolden(tester, '24_edit_class');
-    await tapText(tester, '< Back');
-    await tapText(tester, 'Done');
-    await tapText(tester, 'Continue');
-    await expectGolden(tester, '25_edit_details');
+    await tapText(tester, 'Timetable');
+    await tester.longPress(find.bySemanticsLabel(RegExp('Tuesday.*Maths')));
+    await run(tester, 200);
+    await expectGolden(tester, 'own_edit_class');
+    await startApp(tester, route: AppRoutes.newSubject);
+    await expectGolden(tester, 'own_new_subject');
+    await startApp(tester, route: AppRoutes.editDetails);
+    await expectGolden(tester, 'own_edit_details');
   });
 
   testWidgets('empty states', (tester) async {
     await startApp(tester, route: AppRoutes.home, empty: true);
-    await expectGolden(tester, '26_no_subjects');
-    await startApp(tester, route: AppRoutes.share); // Drops the first app.
+    await expectGolden(tester, 'own_no_subjects');
     await startApp(tester, route: AppRoutes.home);
     await tapText(tester, 'Class cancelled');
-    await expectGolden(tester, '27_cancelled');
+    await expectGolden(tester, 'own_cancelled');
     await tapText(tester, 'Holiday today');
-    await expectGolden(tester, '28_holiday');
+    await expectGolden(tester, 'own_holiday');
   });
 }

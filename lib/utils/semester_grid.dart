@@ -45,7 +45,7 @@ const semesterSquares = 320;
         now: now,
         semesterEnds: semesterEnds,
       );
-      total += hours.values.fold(0, (a, b) => a + b);
+      total += hours.values.expand((h) => h).fold(0, (a, b) => a + b);
     }
   }
 

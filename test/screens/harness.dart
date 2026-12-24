@@ -5,6 +5,7 @@ import 'package:bunk_planner/config/sample_data.dart';
 import 'package:bunk_planner/main.dart';
 import 'package:bunk_planner/models/app_settings.dart';
 import 'package:bunk_planner/providers/attendance_provider.dart';
+import 'package:bunk_planner/providers/week_editor.dart';
 import 'package:bunk_planner/services/clip_loader.dart';
 import 'package:bunk_planner/utils/dot_scene.dart';
 import 'package:flutter/rendering.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import '../support/design_week.dart';
 import '../support/fakes.dart';
 
 /// The Tuesday of the design, before the first class. The semester ends 30 Apr.
@@ -33,6 +35,7 @@ Future<AttendanceProvider> startApp(
   bool signedIn = false,
   bool empty = false,
   bool introDone = false,
+  bool withDesignWeek = false,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -49,6 +52,9 @@ Future<AttendanceProvider> startApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
+  // Without this, a second app in one test would keep the pages of the first.
+  await tester.pumpWidget(const SizedBox.shrink());
+
   if (!_loaded) {
     _loaded = true;
     await tester.runAsync(() async {
@@ -63,9 +69,14 @@ Future<AttendanceProvider> startApp(
     });
   }
 
-  final setup = sampleTimetable(designDay);
+  final setup = withDesignWeek
+      ? designWeek(designDay)
+      : sampleTimetable(designDay);
   final attendance = AttendanceProvider(
-    database: FakeDatabase(empty ? null : setup),
+    database: FakeDatabase(
+      empty ? null : setup,
+      withDesignWeek ? designPeriods : const [],
+    ),
     settingsService: FakeSettings(
       empty
           ? AppSettings(introDone: introDone)
@@ -81,11 +92,17 @@ Future<AttendanceProvider> startApp(
   );
   await attendance.load();
   addTearDown(attendance.dispose);
+  final editor = WeekEditor(attendance: attendance, drafts: FakeDrafts());
+  await editor.load();
+  addTearDown(editor.dispose);
   await tester.pumpWidget(
     RepaintBoundary(
       key: _page,
-      child: ChangeNotifierProvider.value(
-        value: attendance,
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: attendance),
+          ChangeNotifierProvider.value(value: editor),
+        ],
         child: BunkPlannerApp(initialRoute: route),
       ),
     ),
@@ -107,6 +124,12 @@ Future<void> run(WidgetTester tester, int ms) async {
 Future<void> tapText(WidgetTester tester, String text) async {
   await tester.tap(find.text(text).hitTestable());
   await run(tester, 200);
+}
+
+/// Taps a class in the drawing of the day. Touches go to the whole strip.
+Future<void> tapBlock(WidgetTester tester, Pattern label) async {
+  await tester.tapAt(tester.getCenter(find.bySemanticsLabel(label)));
+  await run(tester, 100);
 }
 
 Future<void> slide(WidgetTester tester, String label) async {

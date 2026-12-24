@@ -197,28 +197,11 @@ class _DotPictureState extends State<DotPicture> with PacedState {
             );
             return CustomPaint(
               size: size,
-              painter: _DotPicturePainter(_image, _grid!.cellSize),
+              painter: PixelImagePainter(_image, _grid!.cellSize),
             );
           },
         ),
       ),
     );
   }
-}
-
-class _DotPicturePainter extends CustomPainter {
-  _DotPicturePainter(this.image, this.cellSize) : super(repaint: image);
-
-  final PixelImage image;
-  final double cellSize;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.clipRect(Offset.zero & size);
-    image.paint(canvas, cellSize);
-  }
-
-  @override
-  bool shouldRepaint(_DotPicturePainter oldDelegate) =>
-      oldDelegate.image != image || oldDelegate.cellSize != cellSize;
 }

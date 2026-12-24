@@ -32,19 +32,17 @@ bool _isTracked(ClassSlot slot, DateTime date) =>
 bool isHeld(ClassSlot slot, DateTime date, DateTime now) =>
     _isTracked(slot, date) && !momentOn(date, slot.endMinute).isAfter(now);
 
-ClassRecord recordFor(
-  AttendanceBook book,
-  ClassSlot slot,
-  DateTime date,
-  ClassStatus status,
-) => ClassRecord(
-  id: slotRecordId(date, slot.id),
-  subjectId: slot.subjectId,
-  date: date,
-  hours: book.subject(slot.subjectId).hoursPerClass,
-  status: status,
-  slotId: slot.id,
-);
+ClassRecord recordFor(ClassSlot slot, DateTime date, ClassStatus status) =>
+    ClassRecord(
+      id: slotRecordId(date, slot.id),
+      subjectId: slot.subjectId,
+      date: date,
+      hours: slot.hours,
+      status: status,
+      slotId: slot.id,
+      startMinute: slot.startMinute,
+      endMinute: slot.endMinute,
+    );
 
 /// Records that are missing at [now], also for days the app was not opened.
 ///
@@ -73,9 +71,9 @@ BookChange catchUp(
     for (final slot in slotsOn(book, date, semesterEnds: semesterEnds)) {
       if (book.records.containsKey(slotRecordId(date, slot.id))) continue;
       if (isDayOff && _isTracked(slot, date)) {
-        records.add(recordFor(book, slot, date, ClassStatus.skipped));
+        records.add(recordFor(slot, date, ClassStatus.skipped));
       } else if (isHeld(slot, date, now)) {
-        records.add(recordFor(book, slot, date, ClassStatus.attended));
+        records.add(recordFor(slot, date, ClassStatus.attended));
       }
     }
   }
@@ -110,23 +108,24 @@ SubjectHours hoursOf(AttendanceBook book, Subject subject, {String? except}) {
   return SubjectHours(
     attended: attended,
     held: held,
-    hoursPerClass: subject.hoursPerClass,
+    hoursPerClass: book.usualHours(subject),
   );
 }
 
-/// Hours per subject name on [date] that are neither over nor recorded.
-Map<String, int> hoursToCome(
+/// The hours of each class on [date] that is neither over nor recorded, by
+/// subject name.
+Map<String, List<int>> hoursToCome(
   AttendanceBook book,
   DateTime date, {
   required DateTime now,
   DateTime? semesterEnds,
 }) {
-  final hours = <String, int>{};
+  final hours = <String, List<int>>{};
   for (final slot in slotsOn(book, date, semesterEnds: semesterEnds)) {
     if (!momentOn(date, slot.endMinute).isAfter(now)) continue;
     if (book.records.containsKey(slotRecordId(date, slot.id))) continue;
     final subject = book.subject(slot.subjectId);
-    hours[subject.name] = (hours[subject.name] ?? 0) + subject.hoursPerClass;
+    hours.putIfAbsent(subject.name, () => []).add(slot.hours);
   }
   return hours;
 }

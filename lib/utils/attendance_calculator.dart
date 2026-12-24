@@ -30,7 +30,8 @@ class AttendanceResult {
   final String percentLabel;
 }
 
-/// Hours so far for one subject. [hoursPerClass] is 2 for a two hour lab.
+/// Hours so far for one subject. [hoursPerClass] is the length of its shortest
+/// class.
 class SubjectHours {
   const SubjectHours({
     required this.attended,
@@ -105,14 +106,15 @@ AttendanceResult calculateAttendance({
 
 /// Works out what happens if the days in [picked] are taken off.
 ///
-/// [restOfToday] holds classes still to come today, which count as attended.
-/// [days] holds the hours per subject for each coming day, in order. [picked]
+/// Both lists hold the hours of each class, by subject. [restOfToday] is what
+/// is still to come today, which counts as attended. [days] are the coming
+/// days, in order. [picked]
 /// holds indexes into [days]. Days up to the last picked one count as attended
 /// unless picked. Only subjects that lose a class decide the outcome.
 DaysOffResult calculateDaysOff({
   required Map<String, SubjectHours> subjects,
-  required Map<String, int> restOfToday,
-  required List<Map<String, int>> days,
+  required Map<String, List<int>> restOfToday,
+  required List<Map<String, List<int>>> days,
   required Set<int> picked,
   required int minimum,
 }) {
@@ -123,24 +125,24 @@ DaysOffResult calculateDaysOff({
 
   final affected = <DaysOffSubject>[];
   for (final MapEntry(key: name, value: hours) in subjects.entries) {
-    final today = restOfToday[name] ?? 0;
+    final today = _sum(restOfToday[name]);
     var attended = hours.attended + today;
     var held = hours.held + today;
-    var missed = 0;
+    var missedClasses = 0;
     for (var day = 0; day <= lastPicked; day++) {
-      final dayHours = days[day][name] ?? 0;
+      final dayHours = _sum(days[day][name]);
       held += dayHours;
       if (picked.contains(day)) {
-        missed += dayHours;
+        missedClasses += days[day][name]?.length ?? 0;
       } else {
         attended += dayHours;
       }
     }
-    if (missed == 0) continue;
+    if (missedClasses == 0) continue;
     affected.add(
       DaysOffSubject(
         name: name,
-        classesMissed: _divideUp(missed, hours.hoursPerClass),
+        classesMissed: missedClasses,
         result: calculateAttendance(
           attended: attended,
           held: held,
@@ -174,8 +176,8 @@ DaysOffResult calculateDaysOff({
 /// then earliest days first. Null if there is none.
 Set<int>? bestSmallerDaysOff({
   required Map<String, SubjectHours> subjects,
-  required Map<String, int> restOfToday,
-  required List<Map<String, int>> days,
+  required Map<String, List<int>> restOfToday,
+  required List<Map<String, List<int>>> days,
   required Set<int> picked,
   required int minimum,
 }) {
@@ -207,6 +209,8 @@ Iterable<List<int>> _combinations(List<int> items, int size) sync* {
     }
   }
 }
+
+int _sum(List<int>? hours) => (hours ?? const []).fold(0, (a, b) => a + b);
 
 /// Division that rounds up. Both numbers are positive here.
 int _divideUp(int value, int by) => (value + by - 1) ~/ by;

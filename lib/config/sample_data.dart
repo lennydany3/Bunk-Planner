@@ -29,17 +29,36 @@ TimetableSetup sampleTimetable(DateTime now) {
   ];
   return TimetableSetup(
     subjects: const [
-      Subject(id: 1, name: 'DBMS', startAttended: 39, startHeld: 49),
-      Subject(id: 2, name: 'Maths', startAttended: 31, startHeld: 40),
-      Subject(id: 3, name: 'OS', startAttended: 35, startHeld: 48),
+      Subject(
+        id: 1,
+        name: 'DBMS',
+        code: 'DBMS',
+        startAttended: 39,
+        startHeld: 49,
+      ),
+      Subject(
+        id: 2,
+        name: 'Maths',
+        code: 'Maths',
+        startAttended: 31,
+        startHeld: 40,
+      ),
+      Subject(id: 3, name: 'OS', code: 'OS', startAttended: 35, startHeld: 48),
       Subject(
         id: 4,
         name: 'ML Lab',
+        code: 'ML',
         startAttended: 30,
         startHeld: 36,
         hoursPerClass: 2,
       ),
-      Subject(id: 5, name: 'Networks', startAttended: 44, startHeld: 50),
+      Subject(
+        id: 5,
+        name: 'Networks',
+        code: 'Netw',
+        startAttended: 44,
+        startHeld: 50,
+      ),
     ],
     slots: [
       for (final (i, (day, subject, start, length)) in classes.indexed)
@@ -49,6 +68,7 @@ TimetableSetup sampleTimetable(DateTime now) {
           weekday: addDays(today, day).weekday,
           startMinute: start,
           endMinute: start + length,
+          hours: length ~/ 60,
           addedAt: now,
         ),
     ],

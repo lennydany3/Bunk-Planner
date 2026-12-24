@@ -13,11 +13,15 @@ class StepperButton extends StatefulWidget {
     super.key,
     required this.semanticLabel,
     required this.onTap,
+    this.boxed = false,
   });
 
   final String text;
   final String semanticLabel;
   final VoidCallback onTap;
+
+  /// With a border around it.
+  final bool boxed;
 
   @override
   State<StepperButton> createState() => _StepperButtonState();
@@ -52,12 +56,20 @@ class _StepperButtonState extends State<StepperButton> {
       child: TapTarget(
         semanticLabel: widget.semanticLabel,
         onActivate: widget.onTap,
-        child: SizedBox.square(
-          dimension: 44,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: widget.boxed
+              ? BoxDecoration(border: Border.all(color: AppColors.greyHeadline))
+              : null,
           child: Center(
             child: Text(
               widget.text,
-              style: AppTextStyles.stepper.copyWith(color: AppColors.white),
+              style:
+                  (widget.boxed
+                          ? AppTextStyles.boxedStepper
+                          : AppTextStyles.stepper)
+                      .copyWith(color: AppColors.white),
             ),
           ),
         ),

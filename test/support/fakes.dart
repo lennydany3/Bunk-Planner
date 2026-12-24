@@ -1,17 +1,30 @@
 import 'package:bunk_planner/models/app_settings.dart';
 import 'package:bunk_planner/models/attendance_book.dart';
 import 'package:bunk_planner/models/class_slot.dart';
+import 'package:bunk_planner/models/period.dart';
 import 'package:bunk_planner/models/subject.dart';
 import 'package:bunk_planner/models/timetable_setup.dart';
 import 'package:bunk_planner/services/attendance_database.dart';
+import 'package:bunk_planner/services/draft_service.dart';
 import 'package:bunk_planner/services/settings_service.dart';
 
 /// Keeps everything in memory. The real ones have their own tests.
+class FakeDrafts implements DraftService {
+  String? text;
+
+  @override
+  Future<String?> load() async => text;
+
+  @override
+  Future<void> save(String? draft) async => text = draft;
+}
+
 class FakeDatabase implements AttendanceDatabase {
-  FakeDatabase([TimetableSetup? setup])
+  FakeDatabase([TimetableSetup? setup, List<Period> periods = const []])
     : _book = AttendanceBook(
         subjects: setup?.subjects ?? const [],
         slots: setup?.slots ?? const [],
+        periods: periods,
       );
 
   AttendanceBook _book;
@@ -20,6 +33,7 @@ class FakeDatabase implements AttendanceDatabase {
   Future<AttendanceBook> load() async => AttendanceBook(
     subjects: _book.subjects,
     slots: _book.slots,
+    periods: _book.periods,
     records: {..._book.records},
     dayMarks: {..._book.dayMarks},
   );

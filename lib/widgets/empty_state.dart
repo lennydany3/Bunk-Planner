@@ -38,7 +38,8 @@ class EmptyState extends StatelessWidget {
        button = AppButton(
          'Add classes',
          onPressed: () =>
-             Navigator.of(context).pushNamed(AppRoutes.editSubjects),
+             Navigator.of(context)
+                 .pushNamed(AppRoutes.classTimes, arguments: true),
        );
 
   final String topLeft;

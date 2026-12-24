@@ -1,16 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import '../models/class_slot.dart';
 import '../models/subject.dart';
+import '../models/week_class.dart';
+import '../screens/class_times/class_times_screen.dart';
 import '../screens/dot_check/dot_check_screen.dart';
 import '../screens/edit_class/edit_class_screen.dart';
-import '../screens/edit_day/edit_day_screen.dart';
 import '../screens/edit_details/edit_details_screen.dart';
 import '../screens/edit_subject/edit_subject_screen.dart';
 import '../screens/edit_subjects/edit_subjects_screen.dart';
-import '../screens/edit_week/edit_week_screen.dart';
+import '../screens/fill_week/fill_week_screen.dart';
 import '../screens/login/login_screen.dart';
+import '../screens/new_subject/new_subject_screen.dart';
 import '../screens/profile_more/profile_more_screen.dart';
 import '../screens/share/share_screen.dart';
 import '../screens/shell/home_shell.dart';
@@ -36,12 +37,15 @@ abstract final class AppRoutes {
 
   /// Takes the subject, or null for a new one.
   static const editSubject = '/edit/subject';
-  static const editWeek = '/edit/week';
 
-  /// Takes the weekday, where 1 is Monday.
-  static const editDay = '/edit/day';
+  /// Takes true if the grid comes next, or false to go back to it.
+  static const classTimes = '/edit/times';
+  static const fillWeek = '/edit/week';
 
-  /// Takes `({int weekday, ClassSlot? slot})`.
+  /// Adds a subject to the week that is being filled in.
+  static const newSubject = '/edit/new-subject';
+
+  /// Takes the [WeekClass].
   static const editClass = '/edit/class';
   static const editDetails = '/edit/details';
 
@@ -60,12 +64,11 @@ abstract final class AppRoutes {
     editSubjects: (_, _) => const EditSubjectsScreen(),
     editSubject: (_, subject) =>
         EditSubjectScreen(subject: subject as Subject?),
-    editWeek: (_, _) => const EditWeekScreen(),
-    editDay: (_, weekday) => EditDayScreen(weekday: weekday! as int),
-    editClass: (_, arguments) {
-      final (:weekday, :slot) = arguments! as ({int weekday, ClassSlot? slot});
-      return EditClassScreen(weekday: weekday, slot: slot);
-    },
+    classTimes: (_, thenFill) =>
+        ClassTimesScreen(thenFill: thenFill as bool? ?? false),
+    fillWeek: (_, _) => const FillWeekScreen(),
+    newSubject: (_, _) => const NewSubjectScreen(),
+    editClass: (_, item) => EditClassScreen(item: item! as WeekClass),
     editDetails: (_, _) => const EditDetailsScreen(),
     if (kDebugMode) dotCheck: (_, _) => const DotCheckScreen(),
   };

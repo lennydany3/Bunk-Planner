@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/attendance_book.dart';
 import '../models/class_record.dart';
 import '../models/class_slot.dart';
+import '../models/period.dart';
 import '../models/subject.dart';
 import '../utils/dates.dart';
 import 'database_migrations.dart';
@@ -32,10 +33,11 @@ class AttendanceDatabase {
   );
 
   Future<void> _migrate(Database db, int from, int to) async {
-    for (final step in migrations.sublist(from, to)) {
-      for (final statement in step) {
+    for (var version = from + 1; version <= to; version++) {
+      for (final statement in migrations[version - 1]) {
         await db.execute(statement);
       }
+      await databaseSteps[version]?.call(db);
     }
   }
 
@@ -43,6 +45,7 @@ class AttendanceDatabase {
     final db = await _database;
     final subjects = await db.query('subjects', orderBy: 'position, id');
     final slots = await db.query('slots', orderBy: 'weekday, start_minute, id');
+    final periods = await db.query('periods', orderBy: 'position');
     final records = await db.query('records');
     final marks = await db.query('day_marks');
     return AttendanceBook(
@@ -51,6 +54,7 @@ class AttendanceDatabase {
           Subject(
             id: row['id']! as int,
             name: row['name']! as String,
+            code: row['code']! as String,
             startAttended: row['start_attended']! as int,
             startHeld: row['start_held']! as int,
             hoursPerClass: row['hours_per_class']! as int,
@@ -65,7 +69,12 @@ class AttendanceDatabase {
             startMinute: row['start_minute']! as int,
             endMinute: row['end_minute']! as int,
             addedAt: DateTime.parse(row['added_at']! as String),
+            hours: row['hours']! as int,
           ),
+      ],
+      periods: [
+        for (final row in periods)
+          Period(row['start_minute']! as int, row['end_minute']! as int),
       ],
       records: {
         for (final row in records)
@@ -74,6 +83,8 @@ class AttendanceDatabase {
             subjectId: row['subject_id']! as int,
             date: parseDateKey(row['date']! as String),
             slotId: row['slot_id'] as int?,
+            startMinute: row['start_minute'] as int?,
+            endMinute: row['end_minute'] as int?,
             hours: row['hours']! as int,
             status: ClassStatus.values.byName(row['status']! as String),
           ),
@@ -90,6 +101,7 @@ class AttendanceDatabase {
   static Map<String, Object?> _subjectRow(Subject subject) => {
     'id': subject.id,
     'name': subject.name,
+    'code': subject.code,
     'start_attended': subject.startAttended,
     'start_held': subject.startHeld,
     'hours_per_class': subject.hoursPerClass,
@@ -101,17 +113,21 @@ class AttendanceDatabase {
     'weekday': slot.weekday,
     'start_minute': slot.startMinute,
     'end_minute': slot.endMinute,
+    'hours': slot.hours,
     'added_at': slot.addedAt.toIso8601String(),
   };
 
-  /// Replaces all subjects and weekly classes. Records go with them.
+  /// Replaces all subjects and weekly classes. Records and periods go with
+  /// them.
   Future<void> saveTimetable(
     List<Subject> subjects,
     List<ClassSlot> slots,
   ) async {
     final db = await _database;
     await db.transaction((txn) async {
-      final batch = txn.batch()..delete('subjects');
+      final batch = txn.batch()
+        ..delete('subjects')
+        ..delete('periods');
       for (final (i, subject) in subjects.indexed) {
         batch.insert('subjects', {..._subjectRow(subject), 'position': i});
       }
@@ -153,6 +169,16 @@ class AttendanceDatabase {
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
+      if (change.periods case final periods?) {
+        batch.delete('periods');
+        for (final (i, period) in periods.indexed) {
+          batch.insert('periods', {
+            'position': i,
+            'start_minute': period.startMinute,
+            'end_minute': period.endMinute,
+          });
+        }
+      }
       for (final id in change.removedRecords) {
         batch.delete('records', where: 'id = ?', whereArgs: [id]);
       }
@@ -164,6 +190,8 @@ class AttendanceDatabase {
           'slot_id': record.slotId,
           'hours': record.hours,
           'status': record.status.name,
+          'start_minute': record.startMinute,
+          'end_minute': record.endMinute,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       for (final date in change.removedMarks) {

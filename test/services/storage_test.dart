@@ -7,11 +7,14 @@ import 'package:bunk_planner/models/class_record.dart';
 import 'package:bunk_planner/models/subject.dart';
 import 'package:bunk_planner/services/attendance_database.dart';
 import 'package:bunk_planner/services/database_migrations.dart';
+import 'package:bunk_planner/services/draft_service.dart';
 import 'package:bunk_planner/services/settings_service.dart';
+import 'package:bunk_planner/utils/class_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../support/design_week.dart';
 import '../support/sqlite_for_tests.dart';
 
 void main() {
@@ -119,9 +122,111 @@ void main() {
     final db = await openDatabase(
       '${await getDatabasesPath()}/${old.fileName}',
     );
-    expect(await db.getVersion(), 3);
+    expect(await db.getVersion(), 4);
     expect((await db.query('subjects')).first['room'], 'B12');
     await db.close();
+  });
+
+  test('version 1 becomes version 2 without changing a total', () async {
+    useSystemSqlite();
+    final path = '${await getDatabasesPath()}/bunk_planner.db';
+    final old = await openDatabase(
+      path,
+      version: 1,
+      onCreate: (db, _) async {
+        for (final statement in databaseMigrations.first) {
+          await db.execute(statement);
+        }
+      },
+    );
+    for (final (id, name, attended, held, hours) in [
+      (1, 'Computer Networks', 39, 49, 1),
+      (2, 'Communication Networks', 31, 40, 1),
+      (3, 'ML Lab', 30, 36, 2),
+      (4, 'Maths', 10, 10, 1),
+    ]) {
+      await old.insert('subjects', {
+        'id': id,
+        'name': name,
+        'start_attended': attended,
+        'start_held': held,
+        'hours_per_class': hours,
+        'position': id,
+      });
+      await old.insert('slots', {
+        'id': id,
+        'subject_id': id,
+        'weekday': 2,
+        'start_minute': 480 + 120 * id,
+        'end_minute': 480 + 120 * id + 60 * hours,
+        'added_at': now.toIso8601String(),
+      });
+    }
+    final marks = [
+      ('2026-03-24/1', 1, 1, 1, 'attended'),
+      ('2026-03-24/3', 3, 3, 2, 'skipped'),
+      ('2026-03-24/9', 2, 9, 1, 'attended'), // Its class is gone.
+      ('added/1', 1, null, 1, 'skipped'),
+      ('2026-03-31/3', 3, 3, 2, 'cancelled'),
+    ];
+    for (final (id, subject, slot, hours, status) in marks) {
+      await old.insert('records', {
+        'id': id,
+        'subject_id': subject,
+        'date': '2026-03-24',
+        'slot_id': slot,
+        'hours': hours,
+        'status': status,
+      });
+    }
+    await old.insert('day_marks', {'date': '2026-03-26', 'kind': 'dayOff'});
+    await old.close();
+
+    final database = AttendanceDatabase();
+    final book = await database.load();
+    (int, int) total(int id) {
+      final hours = hoursOf(book, book.subject(id));
+      return (hours.attended, hours.held);
+    }
+
+    // Worked out by hand from the rows above.
+    expect(total(1), (40, 51));
+    expect(total(2), (32, 41));
+    expect(total(3), (30, 38));
+    expect(total(4), (10, 10));
+    expect(book.subjects.map((s) => s.code), ['CN', 'CN2', 'ML', 'Maths']);
+    expect(book.slots.map((s) => s.hours), [1, 1, 2, 1]);
+    expect(book.usualHours(book.subject(3)), 2);
+    expect(book.records, hasLength(5));
+    expect(book.records['2026-03-24/3']!.startMinute, 840);
+    expect(book.records['2026-03-24/3']!.endMinute, 960);
+    expect(book.records['2026-03-24/9']!.startMinute, null);
+    expect(book.dayMarks, hasLength(1));
+    expect(book.periods, isEmpty);
+    await database.close();
+  });
+
+  test('periods, codes and hours come back', () async {
+    useSystemSqlite();
+    final database = AttendanceDatabase();
+    await database.saveTimetable(setup.subjects, setup.slots);
+    await database.apply(const BookChange(periods: designPeriods));
+    var book = await database.load();
+    expect(book.periods, designPeriods);
+    expect(book.subject(4).code, 'ML');
+    expect(book.slots.where((s) => s.hours == 2), hasLength(2));
+    await database.apply(BookChange(periods: designPeriods.sublist(2)));
+    book = await database.load();
+    expect(book.periods, designPeriods.sublist(2));
+    await database.close();
+  });
+
+  test('a draft comes back and can be forgotten', () async {
+    SharedPreferences.setMockInitialValues({});
+    await DraftService().save('text');
+    expect(await DraftService().load(), 'text');
+    await DraftService().save(null);
+    expect(await DraftService().load(), null);
   });
 
   test('delete everything removes the file and starts clean', () async {

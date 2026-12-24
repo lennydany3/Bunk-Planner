@@ -65,7 +65,7 @@ class _TextRowState extends State<TextRow> {
                   focusNode: _focus,
                   textAlign: TextAlign.right,
                   style: AppTextStyles.row.copyWith(color: AppColors.white),
-                  cursorColor: AppColors.yellow,
+                  cursorColor: AppColors.white,
                   cursorWidth: 2,
                   keyboardAppearance: Brightness.dark,
                   keyboardType: widget.isNumber

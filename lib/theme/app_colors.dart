@@ -19,6 +19,9 @@ abstract final class AppColors {
   /// Tile labels and the legend.
   static const greySoft = Color(0xFFC0C0C0);
 
+  /// Classes in the grid that are not chosen.
+  static const gridBorder = Color(0xFF6E6E6E);
+
   static const line = Color(0xFF333333);
   static const tileBorder = Color(0xFF555555);
   static const progressOff = Color(0xFF444444);

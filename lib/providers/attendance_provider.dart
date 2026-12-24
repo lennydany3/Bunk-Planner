@@ -8,6 +8,7 @@ import '../models/class_slot.dart';
 import '../models/subject.dart';
 import '../models/timetable_setup.dart';
 import '../models/today_class.dart';
+import '../models/week_class.dart';
 import '../services/attendance_database.dart';
 import '../services/settings_service.dart';
 import '../utils/attendance_calculator.dart';
@@ -15,6 +16,8 @@ import '../utils/class_schedule.dart' as schedule;
 import '../utils/dates.dart';
 import '../utils/dot_scene.dart';
 import '../utils/semester_grid.dart' as grid;
+import '../utils/subject_code.dart';
+import '../utils/week_draft.dart';
 
 part 'days_off_choice.dart';
 part 'settings_changes.dart';
@@ -154,10 +157,11 @@ class AttendanceProvider extends ChangeNotifier
     notifyListeners();
   }
 
-  /// The answer for one class. If it already counts as attended, this is what
+  /// The answer for one class, with its own hours. If it already counts as attended, this is what
   /// it was before, because skipping would change that.
   AttendanceResult resultForClass(TodayClass c) => _resultOf(
     c.subject,
+    hours: c.slot.hours,
     except: c.status == ClassStatus.attended ? c.recordId : null,
   );
 
@@ -175,7 +179,7 @@ class AttendanceProvider extends ChangeNotifier
 
   void mark(TodayClass c, ClassStatus status) {
     _focusedSlot = c.slot.id;
-    final record = schedule.recordFor(_book, c.slot, _today, status);
+    final record = schedule.recordFor(c.slot, _today, status);
     _apply(BookChange(records: [record]));
   }
 
@@ -191,13 +195,14 @@ class AttendanceProvider extends ChangeNotifier
 
   AttendanceResult resultFor(Subject subject) => _resultOf(subject);
 
-  AttendanceResult _resultOf(Subject subject, {String? except}) {
-    final hours = schedule.hoursOf(_book, subject, except: except);
+  /// Without [hours] for the shortest class of the subject.
+  AttendanceResult _resultOf(Subject subject, {int? hours, String? except}) {
+    final total = schedule.hoursOf(_book, subject, except: except);
     return calculateAttendance(
-      attended: hours.attended,
-      held: hours.held,
+      attended: total.attended,
+      held: total.held,
       minimum: minimum,
-      hoursPerClass: hours.hoursPerClass,
+      hoursPerClass: hours ?? total.hoursPerClass,
     );
   }
 
@@ -211,7 +216,7 @@ class AttendanceProvider extends ChangeNotifier
       id: 'added/$stamp',
       subjectId: subject.id,
       date: _today,
-      hours: subject.hoursPerClass,
+      hours: _book.usualHours(subject),
       status: attended ? ClassStatus.attended : ClassStatus.skipped,
     );
     _apply(BookChange(records: [record]));

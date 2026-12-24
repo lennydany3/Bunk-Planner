@@ -1,8 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 
 /// The latest frame of a dot effect, as an image.
 class PixelImage extends ChangeNotifier {
@@ -60,4 +59,22 @@ class PixelImage extends ChangeNotifier {
     _image = null;
     super.dispose();
   }
+}
+
+/// Fills its space with a [PixelImage] and follows its changes.
+class PixelImagePainter extends CustomPainter {
+  PixelImagePainter(this.image, this.cellSize) : super(repaint: image);
+
+  final PixelImage image;
+  final double cellSize;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
+    image.paint(canvas, cellSize);
+  }
+
+  @override
+  bool shouldRepaint(PixelImagePainter oldDelegate) =>
+      oldDelegate.image != image || oldDelegate.cellSize != cellSize;
 }

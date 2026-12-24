@@ -36,9 +36,9 @@ class TodayScreen extends StatelessWidget {
 
   static Answer _answer(AttendanceProvider attendance, TodayClass c) =>
       c.isCancelled
-      ? cancelledAnswer(c.subject.name)
+      ? cancelledAnswer(c.subject.shortName)
       : todayAnswer(
-          c.subject.name,
+          c.subject.shortName,
           attendance.resultForClass(c),
           skipped: c.isSkipped,
         );

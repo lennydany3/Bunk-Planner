@@ -15,6 +15,7 @@ class EditPage extends StatelessWidget {
     required this.line2,
     required this.rows,
     this.note,
+    this.ask,
     required this.buttons,
   });
 
@@ -24,6 +25,9 @@ class EditPage extends StatelessWidget {
 
   /// Below the rows.
   final Widget? note;
+
+  /// Takes the place of [buttons] while something has to be decided.
+  final Widget? ask;
 
   /// Side by side. They make room for the keyboard while typing.
   final List<Widget> buttons;
@@ -46,13 +50,11 @@ class EditPage extends StatelessWidget {
           children: [
             if (rows.isNotEmpty)
               DecoratedBox(
+                position: DecorationPosition.foreground,
                 decoration: const BoxDecoration(
                   border: Border(top: LineRow.line),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: Column(children: rows),
-                ),
+                child: Column(children: rows),
               ),
             if (note case final note?)
               Padding(padding: const EdgeInsets.only(top: 16), child: note),
@@ -62,12 +64,14 @@ class EditPage extends StatelessWidget {
             ? const SizedBox(height: 8)
             : Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 34),
-                child: Row(
-                  spacing: 8,
-                  children: [
-                    for (final button in buttons) Expanded(child: button),
-                  ],
-                ),
+                child:
+                    ask ??
+                    Row(
+                      spacing: 8,
+                      children: [
+                        for (final button in buttons) Expanded(child: button),
+                      ],
+                    ),
               ),
       ),
     );

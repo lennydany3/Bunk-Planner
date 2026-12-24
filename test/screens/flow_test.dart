@@ -35,7 +35,7 @@ void main() {
     await run(tester, 400);
     samePicture();
     await tapText(tester, 'Type it in myself');
-    sees('What do you take?');
+    sees('When do classes run?');
   });
 
   testWidgets('text and picture break up together', (tester) async {
@@ -207,6 +207,11 @@ void main() {
     await run(tester, 60);
   }
 
+  Future<void> tapLabel(WidgetTester tester, String label) async {
+    await tester.tap(find.bySemanticsLabel(label));
+    await run(tester, 100);
+  }
+
   testWidgets('typing in a timetable from the intro to Today', (tester) async {
     final attendance = await startApp(tester, empty: true);
     await tapText(tester, 'Skip intro');
@@ -214,48 +219,73 @@ void main() {
     await tapText(tester, 'Continue');
     await tapText(tester, 'Type it in myself');
 
-    await tapText(tester, 'Add subject');
+    sees('8:00 am');
+    await tapLabel(tester, 'Each class, more');
+    sees('55 min');
+    await tapLabel(tester, 'Each class, less');
     await tapText(tester, 'Save');
+
+    sees('Done, 0 classes');
+    await tapLabel(tester, 'Tuesday, 9:40 to 10:30, empty'); // No subject yet.
+    sees('New subject,');
+    await tapText(tester, 'Add');
     sees('Give it a name.');
-    await type(tester, 'Name', ' Physics ');
+    await type(tester, 'Name', ' Computer Networks ');
+    sees('CN');
+    await tapText(tester, 'Add');
+    await tapLabel(tester, 'Tuesday, 9:40 to 10:30, empty');
+    sees('Done, 1 class');
+    await tapLabel(tester, 'Tuesday, 9:40 to 10:30, CN');
+    sees('Done, 0 classes');
+    await tapText(tester, 'Undo');
+    sees('Done, 1 class');
+
+    await tapText(tester, '+ New');
+    await type(tester, 'Name', 'computer networks');
+    await tapText(tester, 'Add');
+    sees('You already have that one.');
+    await type(tester, 'Name', 'Machine Learning');
+    await type(tester, 'Short name', 'cn');
+    await tapText(tester, 'Add');
+    sees('That short name is taken.');
+    await type(tester, 'Short name', 'ML');
+    await tapText(tester, 'Add');
+
+    // A lab over two periods, and not across lunch.
+    final cell = tester.getCenter(
+      find.bySemanticsLabel('Tuesday, 10:50 to 11:40, empty'),
+    );
+    final hold = await tester.startGesture(cell);
+    await run(tester, 700);
+    await hold.moveBy(const Offset(0, 40));
+    await hold.moveBy(const Offset(0, 80));
+    await run(tester, 40);
+    await hold.up();
+    await run(tester, 60);
+    expect(
+      find.bySemanticsLabel('Tuesday, 10:50 to 12:30, ML'),
+      findsOneWidget,
+    );
+    sees('Done, 2 classes');
+    await tapText(tester, 'Done, 2 classes');
+
+    sees('What do you take?');
+    expect(find.text('add hours'), findsNWidgets(2));
+    await tapText(tester, 'Computer Networks');
     await type(tester, 'Hours attended', '50');
-    await type(tester, 'Hours held', '49');
+    await type(tester, 'Hours held', '24');
     sees("You can't attend more than were held.");
     await tapText(tester, 'Save');
     sees('Hours held'); // Still here.
-    await type(tester, 'Hours attended', '39');
-    sees('79.6%, 3 left');
+    await type(tester, 'Hours attended', '20');
+    sees('83.3%, 2 left');
     await tapText(tester, 'Save');
-    sees('no classes');
-
-    await tapText(tester, 'Add subject');
-    await type(tester, 'Name', 'physics');
+    await tapText(tester, 'Machine Learning');
+    await type(tester, 'Hours attended', '20');
+    await type(tester, 'Hours held', '24');
+    sees('83.3%, 1 left'); // It only has a two hour lab.
     await tapText(tester, 'Save');
-    sees('You already have that one.');
-    await type(tester, 'Name', 'Lab');
-    await tester.tap(find.bySemanticsLabel('Hours per class, more'));
-    await tapText(tester, 'Save');
-
-    await tapText(tester, 'Continue');
-    sees('When are they?');
-    await tapText(tester, 'Tuesday');
-    await tapText(tester, 'Add class');
-    sees('9:00 am');
-    sees('60 min');
-    for (var i = 0; i < 12; i++) {
-      await tester.tap(find.bySemanticsLabel('Starts, more'));
-    }
-    await run(tester, 60);
-    sees('10:00 am');
-    await tapText(tester, 'Save');
-    await tapText(tester, 'Add class');
-    sees('11:00 am'); // Straight after the class before.
-    await tester.tap(find.bySemanticsLabel('Subject, more'));
-    await run(tester, 60);
-    sees('120 min'); // Two hours for the lab.
-    await tapText(tester, 'Save');
-    await tapText(tester, 'Done');
-    sees('2 classes');
+    expect(find.text('20 of 24'), findsNWidgets(2));
 
     await tapText(tester, 'Continue');
     await type(tester, 'Name', 'Asha');
@@ -268,9 +298,10 @@ void main() {
     sees('Thu 30 Jul');
     await tapText(tester, 'Done');
 
-    sees('Skip Physics today,');
-    sees('3 skips left.');
-    sees('Lab');
+    sees('Skip CN today,');
+    sees('2 skips left.');
+    sees('Machine Learning');
+    sees('last one');
     expect(attendance.introDone, true);
     expect(attendance.personName, 'Asha');
     expect(attendance.semesterEnds, DateTime.utc(2026, 7, 30));
@@ -301,14 +332,15 @@ void main() {
     await tapText(tester, 'Remove');
     await tapText(tester, 'Tap to confirm');
     expect(find.text('OS'), findsNothing);
-    await tapText(tester, 'Continue');
-    await tapText(tester, 'Tuesday');
-    await tapText(tester, 'Maths');
+    await tapText(tester, 'Timetable');
+    await tester.longPress(
+      find.bySemanticsLabel('Tuesday, 11:00 to 12:00, Maths'),
+    );
+    await run(tester, 100);
+    sees('Tue at 11:00.');
     await tapText(tester, 'Remove');
     await tapText(tester, 'Tap to confirm');
-    await tapText(tester, 'Done');
-    sees('2 classes');
-    await tapText(tester, 'Done');
+    await tapText(tester, 'Done, 12 classes');
     sees('4'); // Subjects on the Profile tile.
     await tapText(tester, 'Today');
     expect(find.text('Maths'), findsNothing);
@@ -353,17 +385,91 @@ void main() {
       sees('Nothing here yet,');
     }
     await tapText(tester, 'Add classes');
-    sees('What do you take?');
+    sees('When do classes run?');
   });
 
   testWidgets('no classes today', (tester) async {
     final attendance = await startApp(tester, route: AppRoutes.home);
-    for (final slot in attendance.classesOn(DateTime.tuesday)) {
-      attendance.removeClass(slot);
-    }
+    attendance.saveWeek(
+      attendance.savedWeek.withClasses([
+        for (final c in attendance.savedWeek.classes)
+          if (c.weekday != DateTime.tuesday) c,
+      ]),
+    );
     await run(tester, 100);
     sees('No classes today,');
     sees('nothing to skip.');
     expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('changing one class time, and asking before a reset', (
+    tester,
+  ) async {
+    await startApp(tester, route: AppRoutes.classTimes, empty: true);
+    await tapBlock(tester, 'Class 6, 1:15 to 2:05');
+    await tapLabel(tester, 'Ends, less');
+    sees('Class 6, 1:15 to 2:00');
+    await tapLabel(tester, 'Starts, less');
+    sees('Class 6, 1:10 to 2:00');
+    await tapText(tester, 'Change all classes');
+    await tapLabel(tester, 'First class, more');
+    sees('This resets the classes you changed one by one.');
+    sees('8:00 am');
+    await tapText(tester, 'Keep them');
+    sees('Class 6, 1:10 to 2:00');
+    await tapLabel(tester, 'First class, more');
+    await tapText(tester, 'Reset them');
+    sees('8:05 am');
+    sees('Class 6, 1:20 to 2:10');
+    await tapLabel(tester, 'Break after 3, move it');
+    sees('Break after 4');
+    await tapLabel(tester, 'Break after 4, move it');
+    sees('Break after 6'); // Lunch is after 5.
+  });
+
+  testWidgets('leaving the grid with changes asks first', (tester) async {
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      introDone: true,
+    );
+    final before = attendance.savedWeek;
+    await tapText(tester, 'Profile');
+    await tapText(tester, 'Edit subjects');
+    await tapText(tester, 'Timetable');
+    await tapLabel(tester, 'Monday, 9:00 to 10:00, empty');
+    await tapText(tester, '< Back');
+    sees('Leave without saving your changes?');
+    await tapText(tester, 'Keep going');
+    sees('Done, 16 classes');
+    await tapText(tester, '< Back');
+    await tapText(tester, 'Throw away');
+    expect(attendance.savedWeek.sameAs(before), true);
+    await tapText(tester, 'Timetable');
+    sees('Done, 15 classes');
+    await tapText(tester, '< Back'); // Nothing changed, nothing to ask.
+    sees('What do you take?');
+  });
+
+  testWidgets('clearing marked classes needs a yes', (tester) async {
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      introDone: true,
+    );
+    attendance.skip(attendance.today.first);
+    await tapText(tester, 'Profile');
+    await tapText(tester, 'Edit subjects');
+    await tapText(tester, 'DBMS');
+    await type(tester, 'Hours attended', '0');
+    await type(tester, 'Hours held', '0');
+    await tapText(tester, 'Save');
+    expect(find.textContaining("don't fit the classes"), findsOneWidget);
+    await tapText(tester, 'Go back');
+    expect(attendance.today.first.isSkipped, true);
+    await tapText(tester, 'Save');
+    await tapText(tester, 'Clear them');
+    expect(attendance.today.first.isSkipped, false);
+    expect(attendance.resultFor(attendance.subjects.first).held, 0);
   });
 }

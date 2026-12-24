@@ -10,6 +10,7 @@ class TapTarget extends StatefulWidget {
     required this.onActivate,
     required this.child,
     this.onTap,
+    this.onLongPress,
     this.selected,
     this.toggled,
     this.expanded,
@@ -22,6 +23,9 @@ class TapTarget extends StatefulWidget {
 
   /// Runs instead of [onActivate] for a touch.
   final VoidCallback? onTap;
+
+  /// For screen readers only. A touch is up to the widget around it.
+  final VoidCallback? onLongPress;
 
   final bool? selected;
 
@@ -49,6 +53,7 @@ class _TapTargetState extends State<TapTarget> {
       expanded: widget.expanded,
       label: widget.semanticLabel,
       onTap: widget.onActivate,
+      onLongPress: widget.onLongPress,
       excludeSemantics: true,
       child: FocusableActionDetector(
         mouseCursor: SystemMouseCursors.click,

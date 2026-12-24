@@ -53,6 +53,11 @@ abstract final class AppTextStyles {
   /// The "-" and "+" buttons.
   static final stepper = _mono.copyWith(fontSize: 24, height: 33 / 24);
 
+  static final boxedStepper = _mono.copyWith(fontSize: 18);
+
+  /// Everything in the timetable grid.
+  static final grid = _mono.copyWith(fontSize: 13, height: 16 / 13);
+
   /// Text drawn with dots. The size depends on the picture.
   static final dots = _sans.copyWith(
     fontWeight: FontWeight.w500,
