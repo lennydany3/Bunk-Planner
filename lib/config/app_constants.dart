@@ -1,6 +1,6 @@
 /// Fixed values that are not colours, text styles or routes.
 abstract final class AppConstants {
-  static const appName = 'Bunk Planner';
+  static const appName = 'Bunk';
 
   // The minimum attendance is a user setting. These are its limits.
   static const minimumLowest = 50;
@@ -11,7 +11,7 @@ abstract final class AppConstants {
   /// Shows shared timetables. Built from `lib/main_share.dart`.
   static const siteUrl = String.fromEnvironment(
     'SITE_URL',
-    defaultValue: 'https://bunk-planner.ascendry-apps.workers.dev',
+    defaultValue: 'https://bunk.ascendry-apps.workers.dev',
   );
 
   /// The Worker in `worker/` that reads timetable photos. Not a secret: it

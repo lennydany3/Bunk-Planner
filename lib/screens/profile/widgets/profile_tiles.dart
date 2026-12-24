@@ -76,7 +76,7 @@ class ProfileTiles extends StatelessWidget {
           Semantics(
             liveRegion: true,
             child: Text(
-              'Allow notifications for Bunk Planner in Android settings.',
+              'Allow notifications for Bunk in Android settings.',
               style: AppTextStyles.terms.copyWith(color: AppColors.greySoft),
             ),
           ),

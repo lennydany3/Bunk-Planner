@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/design_week.dart';
 
-const _site = 'https://bunk-planner.ascendry-apps.workers.dev';
+const _site = 'https://bunk.ascendry-apps.workers.dev';
 
 SharedTimetable designShared({String className = 'III CSE-AIML A'}) {
   final setup = designWeek(DateTime(2026));

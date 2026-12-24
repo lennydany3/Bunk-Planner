@@ -1,11 +1,11 @@
 {
-    "name": "Bunk Planner timetable",
-    "short_name": "Bunk Planner",
+    "name": "Bunk timetable",
+    "short_name": "Bunk",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#000000",
     "theme_color": "#000000",
-    "description": "A class timetable, shared from Bunk Planner.",
+    "description": "A class timetable, shared from Bunk.",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -1,4 +1,4 @@
-# bunk_planner
+# Bunk
 
 A new Flutter project.
 

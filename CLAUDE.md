@@ -1,4 +1,4 @@
-# Bunk Planner
+# Bunk
 
 Flutter app that answers one question for college students: "Can I skip this class?"
 Android first.
@@ -25,6 +25,7 @@ Android first.
 
 ## This project is different from most Flutter examples
 - Material comes from the `material_ui` package here. Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. Check `pubspec.yaml` and the installed SDK before using an API you are not sure about.
+- People see the name "Bunk". `bunk_planner` stays in the package, the database file and the Firebase project.
 - The Android application id and namespace is `com.ascendry.bunkplanner`. It never changes again: Android would treat it as another app.
 
 ## Folder structure

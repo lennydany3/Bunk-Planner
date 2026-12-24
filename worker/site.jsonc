@@ -1,7 +1,7 @@
 {
 	// The website for shared timetables. Only files, no code and no storage.
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "bunk-planner",
+	"name": "bunk",
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,
 	"preview_urls": false,

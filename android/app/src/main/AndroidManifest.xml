@@ -4,7 +4,7 @@
     <!-- Scheduled notifications come back after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="Bunk Planner"
+        android:label="Bunk"
         android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
