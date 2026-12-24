@@ -35,6 +35,10 @@ class SlideBar extends StatefulWidget {
 class _SlideBarState extends State<SlideBar> with PacedState {
   static const _steadyGap = Duration(milliseconds: 66);
   static const _idealCell = 2.0;
+  static const _endPoint = 0.995;
+
+  /// Never hold the action back longer than this for a slow screen.
+  static const _longestFinishMs = 1000.0;
 
   final _dots = PixelImage();
   final _handle = ValueNotifier(const SlideHandle(position: 0, left: 0));
@@ -48,6 +52,7 @@ class _SlideBarState extends State<SlideBar> with PacedState {
   bool _dragging = false;
   bool _finishing = false;
   double? _finishStart;
+  bool _drewFull = false;
   bool _hopping = false;
   double? _hopStart;
   double _lastFrame = 0;
@@ -83,6 +88,12 @@ class _SlideBarState extends State<SlideBar> with PacedState {
   void _drag(DragUpdateDetails details) {
     if (!_dragging) return;
     _target = ((details.localPosition.dx - _dragFrom) / _travel).clamp(0, 1);
+    if (_target >= _endPoint) {
+      // At the end it completes by itself, without waiting for the finger.
+      _dragging = false;
+      _finish();
+      return;
+    }
     pacer.wake();
   }
 
@@ -109,6 +120,7 @@ class _SlideBarState extends State<SlideBar> with PacedState {
     HapticFeedback.mediumImpact();
     _finishing = true;
     _finishStart = null;
+    _drewFull = false;
     _target = 1;
     pacer.wake();
   }
@@ -141,7 +153,10 @@ class _SlideBarState extends State<SlideBar> with PacedState {
     if (_finishing) {
       final since = nowMs - (_finishStart ??= nowMs);
       fill = math.min(1, since / slideFillMs);
-      if (still || since > slideFinishMs) {
+      final seenFull = _drewFull && !_dots.isBusy;
+      if (still ||
+          (since > slideFinishMs && seenFull) ||
+          since > _longestFinishMs) {
         _runAction();
         if (!mounted) return null;
         fill = 0;
@@ -168,6 +183,7 @@ class _SlideBarState extends State<SlideBar> with PacedState {
         fill: fill,
       );
       _dots.show(_pixels, grid.columns, grid.rows);
+      if (fill >= 1) _drewFull = true;
     } else if (still) {
       return Duration.zero;
     }

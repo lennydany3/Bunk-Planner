@@ -22,6 +22,9 @@ void main() {
 
   Future<void> run(WidgetTester tester, int ms) async {
     for (var i = 0; i < ms; i += 16) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 2)),
+      );
       await tester.pump(const Duration(milliseconds: 16));
     }
   }
@@ -81,6 +84,26 @@ void main() {
         'HapticFeedbackType.lightImpact',
         'HapticFeedbackType.mediumImpact',
       ]);
+    });
+
+    testWidgets('reaching the end completes it with the finger still down', (
+      tester,
+    ) async {
+      await tester.pumpWidget(bar());
+      final gesture = await tester.startGesture(const Offset(28, 28));
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(29.4, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(slides, 0);
+      await run(tester, 1100);
+      expect(slides, 1);
+      // Moving on and letting go must not slide it again.
+      await gesture.moveBy(const Offset(-10, 0));
+      await gesture.moveBy(const Offset(10, 0));
+      await gesture.up();
+      await run(tester, 1100);
+      expect(slides, 1);
     });
 
     testWidgets('a tap only hops', (tester) async {
