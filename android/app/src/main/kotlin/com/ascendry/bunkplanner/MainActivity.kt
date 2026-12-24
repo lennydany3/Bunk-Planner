@@ -1,4 +1,4 @@
-package com.example.bunk_planner
+package com.ascendry.bunkplanner
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -46,11 +46,15 @@ mixin _SettingsChanges on ChangeNotifier {
     if (next != minimum) _change(_settings.copyWith(minimum: next));
   }
 
-  void toggleAskAfterClass() =>
-      _change(_settings.copyWith(askAfterClass: !askAfterClass));
+  void setAskAfterClass(bool value) {
+    if (value == askAfterClass) return;
+    _change(_settings.copyWith(askAfterClass: value));
+  }
 
-  void toggleWarnWhenLow() =>
-      _change(_settings.copyWith(warnWhenLow: !warnWhenLow));
+  void setWarnWhenLow(bool value) {
+    if (value == warnWhenLow) return;
+    _change(_settings.copyWith(warnWhenLow: value));
+  }
 
   void _change(AppSettings settings) {
     _settings = settings;

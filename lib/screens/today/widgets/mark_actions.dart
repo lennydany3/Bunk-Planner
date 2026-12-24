@@ -2,34 +2,52 @@ import 'package:flutter/widgets.dart';
 
 import '../../../widgets/text_action.dart';
 
-/// Links for a class that does not take place, or a day without any.
+/// What sliding does instead of skipping.
+enum MarkChoice {
+  cancelled('Class cancelled', 'Slide to mark cancelled'),
+  onDuty('On duty', 'Slide to mark on duty'),
+  holiday('Holiday today', 'Slide to mark holiday');
+
+  const MarkChoice(this.label, this.slideLabel);
+
+  final String label;
+  final String slideLabel;
+}
+
+/// Picks what the slide bar does. Tapping the picked one again lets go of it.
 class MarkActions extends StatelessWidget {
   const MarkActions({
     super.key,
-    required this.onCancelled,
-    required this.onHoliday,
+    required this.choices,
+    required this.picked,
+    required this.onPicked,
   });
 
-  /// Null when the class in focus is already cancelled.
-  final VoidCallback? onCancelled;
-  final VoidCallback onHoliday;
+  final List<MarkChoice> choices;
+  final MarkChoice? picked;
+  final ValueChanged<MarkChoice?> onPicked;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        if (onCancelled case final onCancelled?)
-          TextAction(
-            'Class cancelled',
-            underlined: true,
-            alignment: Alignment.centerLeft,
-            onTap: onCancelled,
-          )
-        else
-          const SizedBox(height: 44),
-        TextAction('Holiday today', underlined: true, onTap: onHoliday),
-      ],
+    return SizedBox(
+      width: double.infinity,
+      // Large text needs a second line.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        children: [
+          for (final choice in choices)
+            TextAction(
+              choice.label,
+              underlined: true,
+              selected: choice == picked,
+              alignment: choice == choices.first
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              onTap: () => onPicked(choice == picked ? null : choice),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -115,9 +115,15 @@ void main() {
     await startApp(tester, route: AppRoutes.home, empty: true);
     await expectGolden(tester, 'own_no_subjects');
     await startApp(tester, route: AppRoutes.home);
-    await tapText(tester, 'Class cancelled');
+    await mark(tester, 'Class cancelled', 'Slide to mark cancelled');
     await expectGolden(tester, 'own_cancelled');
-    await tapText(tester, 'Holiday today');
+    await mark(tester, 'Holiday today', 'Slide to mark holiday');
     await expectGolden(tester, 'own_holiday');
+    await tapText(tester, 'Undo');
+    await startApp(tester, route: AppRoutes.home);
+    await tapText(tester, 'On duty');
+    await expectGolden(tester, 'own_picked');
+    await slide(tester, 'Slide to mark on duty');
+    await expectGolden(tester, 'own_on_duty');
   });
 }

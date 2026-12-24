@@ -120,6 +120,37 @@ void main() {
     expect(hours('DBMS'), (39, 49));
   });
 
+  test('on duty counts as present and is kept', () async {
+    // Counts at once, like a skip does, and only once.
+    attendance.mark(attendance.today.first, ClassStatus.onDuty);
+    expect(hours('DBMS'), (40, 50));
+    goTo(DateTime(2026, 3, 24, 18));
+    expect(hours('DBMS'), (40, 50));
+    await restart();
+    expect(hours('DBMS'), (40, 50));
+    expect(attendance.today.first.isOnDuty, true);
+    // A skip that turns out to be on duty.
+    final maths = attendance.today[1];
+    attendance.skip(maths);
+    expect(hours('Maths'), (31, 41));
+    attendance.mark(maths, ClassStatus.onDuty);
+    expect(hours('Maths'), (32, 41));
+  });
+
+  test('a day off does not use a skip for a class on duty', () async {
+    final wednesday = DateTime.utc(2026, 3, 25);
+    attendance
+      ..pickOnly({0})
+      ..saveDays();
+    expect(attendance.comingDays.first, wednesday);
+    goTo(DateTime(2026, 3, 25, 7));
+    final first = attendance.today.first;
+    expect(first.isSkipped, true);
+    attendance.mark(first, ClassStatus.onDuty);
+    goTo(DateTime(2026, 3, 25, 18));
+    expect(attendance.today.first.isOnDuty, true);
+  });
+
   test('a holiday does not count, before and after the fact', () async {
     final wednesday = DateTime.utc(2026, 3, 25);
     attendance.setHoliday(wednesday, isHoliday: true);
@@ -183,7 +214,8 @@ void main() {
     expect(attendance.resultForClass(dbms).skipsLeft, 3);
     attendance.raiseMinimum();
     expect(attendance.resultForClass(dbms).skipsLeft, 0);
-    attendance.toggleWarnWhenLow();
+    attendance.setAskAfterClass(true);
+    expect(attendance.warnWhenLow, false); // Off for new users.
     await restart();
     expect(attendance.minimum, 80);
     expect(attendance.warnWhenLow, false);

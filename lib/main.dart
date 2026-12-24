@@ -7,14 +7,17 @@ import 'config/app_constants.dart';
 import 'config/app_routes.dart';
 import 'config/sample_data.dart';
 import 'providers/attendance_provider.dart';
+import 'providers/reminders.dart';
 import 'providers/week_editor.dart';
 import 'services/attendance_database.dart';
 import 'services/clip_loader.dart';
 import 'services/draft_service.dart';
+import 'services/notification_service.dart';
 import 'services/settings_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/dot_scene.dart';
 import 'widgets/keep_current.dart';
+import 'widgets/notification_link.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,11 +32,16 @@ Future<void> main() async {
   );
   final editor = WeekEditor(attendance: attendance, drafts: DraftService());
   await Future.wait([attendance.load(), editor.load()]);
+  final reminders = Reminders(
+    attendance: attendance,
+    service: NotificationService(),
+  )..start();
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: attendance),
         ChangeNotifierProvider.value(value: editor),
+        ChangeNotifierProvider.value(value: reminders),
       ],
       child: BunkPlannerApp(
         initialRoute: attendance.introDone ? AppRoutes.home : AppRoutes.intro,
@@ -46,23 +54,34 @@ Future<void> main() async {
   }
 }
 
-class BunkPlannerApp extends StatelessWidget {
+class BunkPlannerApp extends StatefulWidget {
   const BunkPlannerApp({super.key, this.initialRoute = AppRoutes.initial});
 
   final String initialRoute;
+
+  @override
+  State<BunkPlannerApp> createState() => _BunkPlannerAppState();
+}
+
+class _BunkPlannerAppState extends State<BunkPlannerApp> {
+  final _navigator = GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.systemBars,
       child: KeepCurrent(
-        child: MaterialApp(
-          title: AppConstants.appName,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.data,
-          initialRoute: initialRoute,
-          onGenerateRoute: AppRoutes.onGenerateRoute,
-          onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
+        child: NotificationLink(
+          navigator: _navigator,
+          child: MaterialApp(
+            navigatorKey: _navigator,
+            title: AppConstants.appName,
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.data,
+            initialRoute: widget.initialRoute,
+            onGenerateRoute: AppRoutes.onGenerateRoute,
+            onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
+          ),
         ),
       ),
     );

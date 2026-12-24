@@ -44,6 +44,36 @@ ClassRecord recordFor(ClassSlot slot, DateTime date, ClassStatus status) =>
       endMinute: slot.endMinute,
     );
 
+/// Marks one class by its record id, for the app and for the buttons on a
+/// notification. Null if the class does not take place any more.
+BookChange? markClass(
+  AttendanceBook book,
+  String recordId,
+  ClassStatus status, {
+  DateTime? semesterEnds,
+}) {
+  final found = classOf(book, recordId, semesterEnds: semesterEnds);
+  if (found == null) return null;
+  return BookChange(records: [recordFor(found.slot, found.date, status)]);
+}
+
+/// The weekly class and day of a record id. Null if there is none.
+({ClassSlot slot, DateTime date})? classOf(
+  AttendanceBook book,
+  String recordId, {
+  DateTime? semesterEnds,
+}) {
+  final [key, ...] = recordId.split('/');
+  final date = DateTime.tryParse('${key}T00:00:00Z');
+  if (date == null) return null;
+  for (final slot in slotsOn(book, date, semesterEnds: semesterEnds)) {
+    if (slotRecordId(date, slot.id) == recordId) {
+      return (slot: slot, date: date);
+    }
+  }
+  return null;
+}
+
 /// Records that are missing at [now], also for days the app was not opened.
 ///
 /// Classes that ended count as attended. On a saved day off all classes count
@@ -77,7 +107,7 @@ BookChange catchUp(
       }
     }
   }
-  return BookChange(records: records, removedMarks: usedDaysOff);
+  return BookChange(caughtUp: records, removedMarks: usedDaysOff);
 }
 
 /// When the next class ends or the next day starts.
@@ -103,7 +133,7 @@ SubjectHours hoursOf(AttendanceBook book, Subject subject, {String? except}) {
     if (record.subjectId != subject.id || record.id == except) continue;
     if (!counts(book, record)) continue;
     held += record.hours;
-    if (record.status == ClassStatus.attended) attended += record.hours;
+    if (record.status.isPresent) attended += record.hours;
   }
   return SubjectHours(
     attended: attended,

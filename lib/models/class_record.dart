@@ -1,6 +1,15 @@
 import 'class_slot.dart';
 
-enum ClassStatus { attended, skipped, cancelled }
+enum ClassStatus {
+  attended,
+  skipped,
+  cancelled,
+
+  /// Away for college work. Counts as present.
+  onDuty;
+
+  bool get isPresent => this == attended || this == onDuty;
+}
 
 /// One class that counts, or that was cancelled.
 class ClassRecord {

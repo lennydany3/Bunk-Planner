@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../../config/app_routes.dart';
 import '../../../providers/attendance_provider.dart';
+import '../../../providers/reminders.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_text_styles.dart';
 import '../../../widgets/stepper_button.dart';
 import 'profile_tile.dart';
 
@@ -13,6 +16,7 @@ class ProfileTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
+    final reminders = context.watch<Reminders>();
     return Column(
       spacing: 8,
       children: [
@@ -43,7 +47,7 @@ class ProfileTiles extends StatelessWidget {
               child: ProfileTile.toggle(
                 label: 'Ask after class',
                 on: attendance.askAfterClass,
-                onTap: attendance.toggleAskAfterClass,
+                onTap: reminders.toggleAskAfterClass,
               ),
             ),
           ],
@@ -55,7 +59,7 @@ class ProfileTiles extends StatelessWidget {
               child: ProfileTile.toggle(
                 label: 'Warn when low',
                 on: attendance.warnWhenLow,
-                onTap: attendance.toggleWarnWhenLow,
+                onTap: reminders.toggleWarnWhenLow,
               ),
             ),
             Expanded(
@@ -68,6 +72,14 @@ class ProfileTiles extends StatelessWidget {
             ),
           ],
         ),
+        if (reminders.isRefused)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'Allow notifications for Bunk Planner in Android settings.',
+              style: AppTextStyles.terms.copyWith(color: AppColors.greySoft),
+            ),
+          ),
       ],
     );
   }

@@ -60,12 +60,21 @@ Answer cancelledAnswer(String subject) => (
   canSkip: true,
 );
 
+/// The answer for a class that is missed for college work.
+Answer onDutyAnswer(String subject) => (
+  line1: 'On duty for $subject,',
+  line2: 'counts as present.',
+  clip: DotClip.train,
+  canSkip: true,
+);
+
 String _skipsLeft(int n) => n == 1 ? '1 skip left.' : '$n skips left.';
 
 /// The status in the class list on Today.
 String todayStatus(AttendanceResult result, ClassStatus? status) {
   if (status == ClassStatus.skipped) return 'skipped';
   if (status == ClassStatus.cancelled) return 'cancelled';
+  if (status == ClassStatus.onDuty) return 'on duty';
   return switch (result.skipsLeft) {
     0 => 'go',
     1 => 'last one',
@@ -88,6 +97,7 @@ String weekStatus(WeekStatus status, AttendanceResult? result) =>
       WeekStatus.over => 'over',
       WeekStatus.skipped => 'skipped',
       WeekStatus.cancelled => 'cancelled',
+      WeekStatus.onDuty => 'on duty',
     };
 
 /// The status in the subject list.

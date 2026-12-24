@@ -5,6 +5,7 @@ import 'package:bunk_planner/config/sample_data.dart';
 import 'package:bunk_planner/main.dart';
 import 'package:bunk_planner/models/app_settings.dart';
 import 'package:bunk_planner/providers/attendance_provider.dart';
+import 'package:bunk_planner/providers/reminders.dart';
 import 'package:bunk_planner/providers/week_editor.dart';
 import 'package:bunk_planner/services/clip_loader.dart';
 import 'package:bunk_planner/utils/dot_scene.dart';
@@ -37,6 +38,7 @@ Future<AttendanceProvider> startApp(
   bool introDone = false,
   bool withDesignWeek = false,
   DateTime Function()? clock,
+  FakeNotifications? notifications,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -83,6 +85,8 @@ Future<AttendanceProvider> startApp(
           ? AppSettings(introDone: introDone)
           : AppSettings(
               introDone: introDone,
+              askAfterClass: true,
+              warnWhenLow: true,
               personName: setup.personName,
               className: setup.className,
               semesterEnds: setup.semesterEnds,
@@ -96,6 +100,11 @@ Future<AttendanceProvider> startApp(
   final editor = WeekEditor(attendance: attendance, drafts: FakeDrafts());
   await editor.load();
   addTearDown(editor.dispose);
+  final reminders = Reminders(
+    attendance: attendance,
+    service: notifications ?? FakeNotifications(),
+  )..start();
+  addTearDown(reminders.dispose);
   await tester.pumpWidget(
     RepaintBoundary(
       key: _page,
@@ -103,6 +112,7 @@ Future<AttendanceProvider> startApp(
         providers: [
           ChangeNotifierProvider.value(value: attendance),
           ChangeNotifierProvider.value(value: editor),
+          ChangeNotifierProvider.value(value: reminders),
         ],
         child: BunkPlannerApp(initialRoute: route),
       ),
@@ -136,6 +146,12 @@ Future<void> tapBlock(WidgetTester tester, Pattern label) async {
 Future<void> slide(WidgetTester tester, String label) async {
   await tester.drag(find.bySemanticsLabel(label), const Offset(400, 0));
   await run(tester, 1500);
+}
+
+/// Picks a choice on Today and slides to confirm it.
+Future<void> mark(WidgetTester tester, String choice, String label) async {
+  await tapText(tester, choice);
+  await slide(tester, label);
 }
 
 /// Compares the page with `goldens/<name>.png`, at 2 pixels per point like

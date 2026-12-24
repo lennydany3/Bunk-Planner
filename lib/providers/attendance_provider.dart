@@ -15,6 +15,8 @@ import '../utils/attendance_calculator.dart';
 import '../utils/class_schedule.dart' as schedule;
 import '../utils/dates.dart';
 import '../utils/dot_scene.dart';
+import '../utils/notification_plan.dart';
+import '../utils/notification_plan.dart' as plan;
 import '../utils/semester_grid.dart' as grid;
 import '../utils/subject_code.dart';
 import '../utils/week_draft.dart';
@@ -23,13 +25,19 @@ import '../utils/week_view.dart';
 part 'days_off_choice.dart';
 part 'settings_changes.dart';
 part 'timetable_editing.dart';
+part 'today_marks.dart';
 part 'week_look.dart';
 
 /// Attendance, days off and settings for every screen.
 ///
 /// Changes show at once and are then saved one after the other.
 class AttendanceProvider extends ChangeNotifier
-    with _SettingsChanges, _DaysOffChoice, _TimetableEditing, _WeekLook {
+    with
+        _SettingsChanges,
+        _DaysOffChoice,
+        _TimetableEditing,
+        _TodayMarks,
+        _WeekLook {
   AttendanceProvider({
     required this._database,
     required this._settingsService,
@@ -55,8 +63,11 @@ class AttendanceProvider extends ChangeNotifier
   /// The moment all answers are for. Moves on with [refresh].
   @override
   late DateTime _now = _clock();
-  int? _focusedSlot;
   Future<void> _writes = Future.value();
+
+  /// Goes up with every change that is saved.
+  int _version = 0;
+  bool _isDisposed = false;
 
   List<Subject> get subjects => _book.subjects;
 
@@ -68,6 +79,27 @@ class AttendanceProvider extends ChangeNotifier
     _book = await _database.load();
     _picked = _savedDays.toSet();
     refresh();
+  }
+
+  /// Reads the database again, because a button on a notification may have
+  /// changed it. Changes made meanwhile are not lost.
+  Future<void> reload() async {
+    int version;
+    AttendanceBook book;
+    do {
+      await _writes;
+      version = _version;
+      book = await _database.load();
+    } while (version != _version && !_isDisposed);
+    if (_isDisposed) return;
+    _book = book;
+    refresh();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
   }
 
   /// Counts the classes that ended since last time and moves to today.
@@ -100,6 +132,7 @@ class AttendanceProvider extends ChangeNotifier
 
   @override
   void _save(Future<void> Function() write) {
+    _version++;
     _writes = _writes.then((_) => write()).catchError((
       Object error,
       StackTrace stack,
@@ -114,85 +147,6 @@ class AttendanceProvider extends ChangeNotifier
       );
     });
   }
-
-  // Today.
-
-  bool get isHolidayToday => _book.isHoliday(_today);
-
-  void setHolidayToday({required bool isHoliday}) {
-    setHoliday(_today, isHoliday: isHoliday);
-    refresh(); // Classes that ended meanwhile count again.
-  }
-
-  String get weekday => shortWeekdayName(_today);
-
-  List<TodayClass> get today => [
-    for (final slot in schedule.slotsOn(
-      _book,
-      _today,
-      semesterEnds: semesterEnds,
-    ))
-      TodayClass(
-        slot: slot,
-        subject: _book.subject(slot.subjectId),
-        recordId: schedule.slotRecordId(_today, slot.id),
-        status: _book.records[schedule.slotRecordId(_today, slot.id)]?.status,
-      ),
-  ];
-
-  /// The class in focus: the tapped one, or else the next one to end. Null
-  /// without classes today.
-  @override
-  TodayClass? get focused {
-    final classes = today;
-    if (classes.isEmpty) return null;
-    for (final c in classes) {
-      if (c.slot.id == _focusedSlot) return c;
-    }
-    return classes.firstWhere(
-      (c) => momentOn(_today, c.slot.endMinute).isAfter(_now),
-      orElse: () => classes.last,
-    );
-  }
-
-  void focusOn(TodayClass c) {
-    _focusedSlot = c.slot.id;
-    notifyListeners();
-  }
-
-  /// The answer for one class, with its own hours. If it already counts as
-  /// attended, this is what it was before, because skipping would change that.
-  AttendanceResult resultForClass(TodayClass c) => _resultOf(
-    c.subject,
-    hours: c.slot.hours,
-    except: c.status == ClassStatus.attended ? c.recordId : null,
-  );
-
-  void skip(TodayClass c) => mark(c, ClassStatus.skipped);
-
-  /// Takes back a skip or a cancelled class.
-  void undoMark(TodayClass c) {
-    if (schedule.isHeld(c.slot, _today, _now)) {
-      mark(c, ClassStatus.attended);
-    } else {
-      _focusedSlot = c.slot.id;
-      _apply(BookChange(removedRecords: [c.recordId]));
-    }
-  }
-
-  void mark(TodayClass c, ClassStatus status) {
-    _focusedSlot = c.slot.id;
-    final record = schedule.recordFor(c.slot, _today, status);
-    _apply(BookChange(records: [record]));
-  }
-
-  /// Classes on a holiday do not count at all.
-  void setHoliday(DateTime date, {required bool isHoliday}) => _apply(
-    isHoliday
-        ? BookChange(marks: {date: DayMark.holiday})
-        : BookChange(removedMarks: [date]),
-    evenIfEmpty: true,
-  );
 
   // Subjects.
 

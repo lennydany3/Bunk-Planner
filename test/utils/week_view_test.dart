@@ -81,6 +81,7 @@ void main() {
     expect(weekStatus(WeekStatus.over, null), 'over');
     expect(weekStatus(WeekStatus.skipped, null), 'skipped');
     expect(weekStatus(WeekStatus.cancelled, null), 'cancelled');
+    expect(weekStatus(WeekStatus.onDuty, null), 'on duty');
   });
 
   group('blocks', () {

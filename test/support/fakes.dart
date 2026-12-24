@@ -6,7 +6,9 @@ import 'package:bunk_planner/models/subject.dart';
 import 'package:bunk_planner/models/timetable_setup.dart';
 import 'package:bunk_planner/services/attendance_database.dart';
 import 'package:bunk_planner/services/draft_service.dart';
+import 'package:bunk_planner/services/notification_service.dart';
 import 'package:bunk_planner/services/settings_service.dart';
+import 'package:bunk_planner/utils/notification_plan.dart';
 
 /// Keeps everything in memory. The real ones have their own tests.
 class FakeDrafts implements DraftService {
@@ -17,6 +19,46 @@ class FakeDrafts implements DraftService {
 
   @override
   Future<void> save(String? draft) async => text = draft;
+}
+
+class FakeNotifications implements NotificationService {
+  FakeNotifications({this.isOn = true, this.answer = true});
+
+  /// Whether Android allows notifications, and what it says when asked.
+  bool isOn;
+  bool answer;
+  int timesAsked = 0;
+  List<Question> planned = [];
+  void Function(String recordId)? onOpen;
+  bool Function(String recordId)? isAsked;
+
+  @override
+  Future<void> start(void Function(String recordId) onOpen) async =>
+      this.onOpen = onOpen;
+
+  @override
+  Future<bool> isAllowed() async => isOn;
+
+  @override
+  Future<bool> askPermission() async {
+    timesAsked++;
+    return isOn = answer;
+  }
+
+  @override
+  Future<void> plan(List<Question> questions) async => planned = questions;
+
+  @override
+  Future<void> cancelOthers(
+    List<Question> planned,
+    bool Function(String recordId) isAsked,
+  ) async => this.isAsked = isAsked;
+
+  @override
+  Future<void> warn(int subjectId, String title, String text) async {}
+
+  @override
+  Future<void> cancelAll() async => planned = [];
 }
 
 class FakeDatabase implements AttendanceDatabase {
@@ -46,6 +88,10 @@ class FakeDatabase implements AttendanceDatabase {
 
   @override
   Future<void> apply(BookChange change) async => _book.apply(change);
+
+  @override
+  Future<void> change(BookChange Function(AttendanceBook book) decide) async =>
+      _book.apply(decide(await load()));
 
   @override
   Future<void> deleteEverything() async => _book = AttendanceBook();

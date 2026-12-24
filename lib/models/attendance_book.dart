@@ -64,6 +64,9 @@ class AttendanceBook {
     for (final record in change.records) {
       records[record.id] = record;
     }
+    for (final record in change.caughtUp) {
+      records.putIfAbsent(record.id, () => record);
+    }
     change.removedMarks.forEach(dayMarks.remove);
     dayMarks.addAll(change.marks);
   }
@@ -78,6 +81,7 @@ class BookChange {
     this.removedSlots = const [],
     this.periods,
     this.records = const [],
+    this.caughtUp = const [],
     this.removedRecords = const [],
     this.marks = const {},
     this.removedMarks = const [],
@@ -95,6 +99,9 @@ class BookChange {
 
   /// New records, or new versions of old ones.
   final List<ClassRecord> records;
+
+  /// Records nobody chose. They never replace one that is already there.
+  final List<ClassRecord> caughtUp;
   final List<String> removedRecords;
   final Map<DateTime, DayMark> marks;
   final List<DateTime> removedMarks;
@@ -106,6 +113,7 @@ class BookChange {
       removedSlots.isEmpty &&
       periods == null &&
       records.isEmpty &&
+      caughtUp.isEmpty &&
       removedRecords.isEmpty &&
       marks.isEmpty &&
       removedMarks.isEmpty;

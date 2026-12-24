@@ -3,8 +3,8 @@ import '../config/app_constants.dart';
 class AppSettings {
   const AppSettings({
     this.minimum = AppConstants.minimumDefault,
-    this.askAfterClass = true,
-    this.warnWhenLow = true,
+    this.askAfterClass = false,
+    this.warnWhenLow = false,
     this.introDone = false,
     this.personName = '',
     this.className = '',

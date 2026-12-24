@@ -14,6 +14,8 @@ class SettingsService {
 
   Future<AppSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
+    // The background code may have an old copy.
+    await prefs.reload();
     const start = AppSettings();
     final ends = prefs.getString(_semesterEnds);
     return AppSettings(

@@ -21,7 +21,7 @@ import '../../widgets/slide_bar.dart';
 import '../../widgets/text_action.dart';
 import 'widgets/mark_actions.dart';
 
-class TodayScreen extends StatelessWidget {
+class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, required this.isOpen, this.pictureKey});
 
   /// Whether this tab is showing and may use the shared picture.
@@ -39,6 +39,8 @@ class TodayScreen extends StatelessWidget {
   static Answer _answer(AttendanceProvider attendance, TodayClass c) =>
       c.isCancelled
       ? cancelledAnswer(c.subject.shortName)
+      : c.isOnDuty
+      ? onDutyAnswer(c.subject.shortName)
       : todayAnswer(
           c.subject.shortName,
           attendance.resultForClass(c),
@@ -46,7 +48,42 @@ class TodayScreen extends StatelessWidget {
         );
 
   @override
+  State<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends State<TodayScreen> {
+  MarkChoice? _picked;
+
+  /// The class it was picked for. Another class starts without a choice.
+  String? _pickedFor;
+
+  @override
+  void didUpdateWidget(TodayScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isOpen) _picked = null;
+  }
+
+  void _slid(
+    AttendanceProvider attendance,
+    TodayClass focus,
+    MarkChoice? picked,
+  ) {
+    setState(() => _picked = null);
+    switch (picked) {
+      case null:
+        attendance.skip(focus);
+      case MarkChoice.cancelled:
+        attendance.mark(focus, ClassStatus.cancelled);
+      case MarkChoice.onDuty:
+        attendance.mark(focus, ClassStatus.onDuty);
+      case MarkChoice.holiday:
+        attendance.setHolidayToday(isHoliday: true);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final TodayScreen(:isOpen, :pictureKey) = widget;
     final attendance = context.watch<AttendanceProvider>();
 
     final focus = attendance.focused;
@@ -83,8 +120,10 @@ class TodayScreen extends StatelessWidget {
       );
     }
 
-    final answer = _answer(attendance, focus);
-    final tone = toneOf(attendance);
+    final answer = TodayScreen._answer(attendance, focus);
+    final tone = TodayScreen.toneOf(attendance);
+    final picked = _pickedFor == focus.recordId ? _picked : null;
+    final isMarked = focus.isSkipped || focus.isCancelled || focus.isOnDuty;
     return PageFrame(
       topLeft: Text(
         '${attendance.weekday} ${clockTime(focus.slot.startMinute)}',
@@ -117,26 +156,32 @@ class TodayScreen extends StatelessWidget {
               onTap: () => attendance.focusOn(c),
             ),
           MarkActions(
-            onCancelled: focus.isCancelled
-                ? null
-                : () => attendance.mark(focus, ClassStatus.cancelled),
-            onHoliday: () => attendance.setHolidayToday(isHoliday: true),
+            choices: [
+              if (!focus.isCancelled) MarkChoice.cancelled,
+              if (!focus.isOnDuty) MarkChoice.onDuty,
+              MarkChoice.holiday,
+            ],
+            picked: picked,
+            onPicked: (choice) => setState(() {
+              _picked = choice;
+              _pickedFor = focus.recordId;
+            }),
           ),
         ],
       ),
       bottom: Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        child: focus.isSkipped || focus.isCancelled
+        child: picked == null && isMarked
             ? AppButton.outlined(
                 'Undo',
                 onPressed: () => attendance.undoMark(focus),
               )
             : SlideBar(
-                label: answer.canSkip
-                    ? 'Slide to skip'
-                    : 'Slide to skip anyway',
+                label:
+                    picked?.slideLabel ??
+                    (answer.canSkip ? 'Slide to skip' : 'Slide to skip anyway'),
                 tone: tone,
-                onSlid: () => attendance.skip(focus),
+                onSlid: () => _slid(attendance, focus, picked),
               ),
       ),
     );

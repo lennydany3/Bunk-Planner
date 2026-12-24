@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
 import 'harness.dart';
 
 /// Every screen on small and large phones, with large text and system bars.
@@ -59,8 +60,10 @@ void main() {
     });
 
     testWidgets('tabs at $phone', (tester) async {
+      final notifications = FakeNotifications();
       await startApp(
         tester,
+        notifications: notifications,
         route: AppRoutes.home,
         size: size,
         textScale: scale,
@@ -68,6 +71,15 @@ void main() {
         insets: insets,
       );
       check(tester, 'today');
+      // On small phones the list scrolls.
+      await tester.ensureVisible(find.text('On duty'));
+      await run(tester, 40);
+      expectReachable('On duty', 'today');
+      for (final choice in ['Class cancelled', 'On duty', 'Holiday today']) {
+        await tapText(tester, choice);
+        check(tester, 'today, $choice');
+      }
+      await tapText(tester, 'Holiday today');
       await slide(tester, 'Slide to skip');
       check(tester, 'today, skipped');
       expectReachable('Undo', 'today, skipped');
@@ -82,6 +94,19 @@ void main() {
       check(tester, 'subjects');
       await tapText(tester, 'Profile');
       check(tester, 'profile');
+      // The line for when Android does not allow notifications.
+      notifications
+        ..isOn = false
+        ..answer = false;
+      await tester.ensureVisible(find.text('Ask after class'));
+      await tapText(tester, 'Ask after class');
+      await tester.ensureVisible(find.text('Ask after class'));
+      await tapText(tester, 'Ask after class');
+      final line = find.textContaining('Allow notifications');
+      await tester.ensureVisible(line);
+      await run(tester, 40);
+      expect(line.hitTestable(), findsOneWidget);
+      check(tester, 'profile, refused');
       await tapText(tester, 'More');
       check(tester, 'more');
       await tapText(tester, 'Delete data');

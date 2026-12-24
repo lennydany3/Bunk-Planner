@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/app_routes.dart';
 import '../../providers/attendance_provider.dart';
+import '../../providers/reminders.dart';
 import '../../theme/dot_tone.dart';
 import '../../widgets/app_page.dart';
 import '../../widgets/page_frame.dart';
@@ -14,7 +16,9 @@ import '../today/today_screen.dart';
 
 /// The four tabs. The tab bar stays in place and every tab keeps its state.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
+  const HomeShell({super.key, this.startTab = AppRoutes.todayTab});
+
+  final int startTab;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -23,7 +27,14 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   /// Today and Days off share one picture, so one breaks up into the other.
   final _picture = GlobalKey();
-  int _index = 0;
+  late int _index = widget.startTab;
+
+  void _open(int index) {
+    setState(() => _index = index);
+    if (index == AppRoutes.profileTab) {
+      context.read<Reminders>().profileOpened();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,11 +74,7 @@ class _HomeShellState extends State<HomeShell> {
             child: GlitchLayer(
               tone: tone,
               isPinnedToBottom: true,
-              child: PixelTabBar(
-                index: _index,
-                tone: tone,
-                onChanged: (i) => setState(() => _index = i),
-              ),
+              child: PixelTabBar(index: _index, tone: tone, onChanged: _open),
             ),
           ),
         ],

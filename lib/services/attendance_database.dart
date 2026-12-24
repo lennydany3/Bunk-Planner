@@ -14,19 +14,53 @@ class AttendanceDatabase {
   AttendanceDatabase({
     this.fileName = 'bunk_planner.db',
     this.migrations = databaseMigrations,
+    this.isShared = true,
   });
+
+  /// Off for code that runs next to the app. It gets a connection of its own,
+  /// so closing it does not close the one of the app.
+  final bool isShared;
 
   final String fileName;
   final List<List<String>> migrations;
   Future<Database>? _open;
 
-  Future<Database> get _database => _open ??= _openDatabase();
+  static const _mostAttempts = 40;
+  static const _betweenAttempts = Duration(milliseconds: 50);
+
+  /// Runs [action] on its own, so nobody else writes in between. The app and
+  /// the background code can want that at the same moment. Then one of them
+  /// tries again.
+  Future<T> _alone<T>(Future<T> Function(Transaction txn) action) async {
+    for (var attempt = 1; ; attempt++) {
+      try {
+        final db = await _database;
+        return await db.transaction(action);
+      } on DatabaseException catch (error) {
+        final isLocked = '$error'.contains('database is locked');
+        if (!isLocked || attempt == _mostAttempts) rethrow;
+        await Future<void>.delayed(_betweenAttempts);
+      }
+    }
+  }
+
+  /// Opening that failed is tried again the next time.
+  Future<Database> get _database async {
+    final open = _open ??= _openDatabase();
+    try {
+      return await open;
+    } on DatabaseException {
+      if (_open == open) _open = null;
+      rethrow;
+    }
+  }
 
   Future<String> get _path async => join(await getDatabasesPath(), fileName);
 
   Future<Database> _openDatabase() async => openDatabase(
     await _path,
     version: migrations.length,
+    singleInstance: isShared,
     onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     onCreate: (db, version) => _migrate(db, 0, version),
     onUpgrade: _migrate,
@@ -41,8 +75,9 @@ class AttendanceDatabase {
     }
   }
 
-  Future<AttendanceBook> load() async {
-    final db = await _database;
+  Future<AttendanceBook> load() => _alone(_read);
+
+  static Future<AttendanceBook> _read(DatabaseExecutor db) async {
     final subjects = await db.query('subjects', orderBy: 'position, id');
     final slots = await db.query('slots', orderBy: 'weekday, start_minute, id');
     final periods = await db.query('periods', orderBy: 'position');
@@ -117,98 +152,108 @@ class AttendanceDatabase {
     'added_at': slot.addedAt.toIso8601String(),
   };
 
+  static Map<String, Object?> _recordRow(ClassRecord record) => {
+    'id': record.id,
+    'subject_id': record.subjectId,
+    'date': dateKey(record.date),
+    'slot_id': record.slotId,
+    'hours': record.hours,
+    'status': record.status.name,
+    'start_minute': record.startMinute,
+    'end_minute': record.endMinute,
+  };
+
   /// Replaces all subjects and weekly classes. Records and periods go with
   /// them.
-  Future<void> saveTimetable(
-    List<Subject> subjects,
-    List<ClassSlot> slots,
-  ) async {
-    final db = await _database;
-    await db.transaction((txn) async {
-      final batch = txn.batch()
-        ..delete('subjects')
-        ..delete('periods');
-      for (final (i, subject) in subjects.indexed) {
-        batch.insert('subjects', {..._subjectRow(subject), 'position': i});
-      }
-      for (final slot in slots) {
-        batch.insert('slots', _slotRow(slot));
-      }
-      await batch.commit(noResult: true);
-    });
-  }
+  Future<void> saveTimetable(List<Subject> subjects, List<ClassSlot> slots) =>
+      _alone((txn) async {
+        final batch = txn.batch()
+          ..delete('subjects')
+          ..delete('periods');
+        for (final (i, subject) in subjects.indexed) {
+          batch.insert('subjects', {..._subjectRow(subject), 'position': i});
+        }
+        for (final slot in slots) {
+          batch.insert('slots', _slotRow(slot));
+        }
+        await batch.commit(noResult: true);
+      });
 
-  Future<void> apply(BookChange change) async {
-    final db = await _database;
-    await db.transaction((txn) async {
-      for (final id in change.removedSubjects) {
-        await txn.delete('subjects', where: 'id = ?', whereArgs: [id]);
+  Future<void> apply(BookChange change) => _alone((txn) => _write(txn, change));
+
+  /// Reads, decides and writes with nobody else writing in between.
+  Future<void> change(BookChange Function(AttendanceBook book) decide) =>
+      _alone((txn) async {
+        final change = decide(await _read(txn));
+        if (!change.isEmpty) await _write(txn, change);
+      });
+
+  static Future<void> _write(Transaction txn, BookChange change) async {
+    for (final id in change.removedSubjects) {
+      await txn.delete('subjects', where: 'id = ?', whereArgs: [id]);
+    }
+    for (final subject in change.subjects) {
+      // Not a replace: that would take the subject's records along.
+      final row = _subjectRow(subject);
+      final changed = await txn.update(
+        'subjects',
+        row,
+        where: 'id = ?',
+        whereArgs: [subject.id],
+      );
+      // Ids only go up, so they also give the order.
+      if (changed == 0) {
+        await txn.insert('subjects', {...row, 'position': subject.id});
       }
-      for (final subject in change.subjects) {
-        // Not a replace: that would take the subject's records along.
-        final row = _subjectRow(subject);
-        final changed = await txn.update(
-          'subjects',
-          row,
-          where: 'id = ?',
-          whereArgs: [subject.id],
-        );
-        // Ids only go up, so they also give the order.
-        if (changed == 0) {
-          await txn.insert('subjects', {...row, 'position': subject.id});
-        }
+    }
+    final batch = txn.batch();
+    for (final id in change.removedSlots) {
+      batch.delete('slots', where: 'id = ?', whereArgs: [id]);
+    }
+    for (final slot in change.slots) {
+      batch.insert(
+        'slots',
+        _slotRow(slot),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    if (change.periods case final periods?) {
+      batch.delete('periods');
+      for (final (i, period) in periods.indexed) {
+        batch.insert('periods', {
+          'position': i,
+          'start_minute': period.startMinute,
+          'end_minute': period.endMinute,
+        });
       }
-      final batch = txn.batch();
-      for (final id in change.removedSlots) {
-        batch.delete('slots', where: 'id = ?', whereArgs: [id]);
-      }
-      for (final slot in change.slots) {
-        batch.insert(
-          'slots',
-          _slotRow(slot),
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
-      }
-      if (change.periods case final periods?) {
-        batch.delete('periods');
-        for (final (i, period) in periods.indexed) {
-          batch.insert('periods', {
-            'position': i,
-            'start_minute': period.startMinute,
-            'end_minute': period.endMinute,
-          });
-        }
-      }
-      for (final id in change.removedRecords) {
-        batch.delete('records', where: 'id = ?', whereArgs: [id]);
-      }
-      for (final record in change.records) {
-        batch.insert('records', {
-          'id': record.id,
-          'subject_id': record.subjectId,
-          'date': dateKey(record.date),
-          'slot_id': record.slotId,
-          'hours': record.hours,
-          'status': record.status.name,
-          'start_minute': record.startMinute,
-          'end_minute': record.endMinute,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-      for (final date in change.removedMarks) {
-        batch.delete(
-          'day_marks',
-          where: 'date = ?',
-          whereArgs: [dateKey(date)],
-        );
-      }
-      for (final MapEntry(key: date, value: mark) in change.marks.entries) {
-        batch.insert('day_marks', {
-          'date': dateKey(date),
-          'kind': mark.name,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-      }
-      await batch.commit(noResult: true);
-    });
+    }
+    for (final id in change.removedRecords) {
+      batch.delete('records', where: 'id = ?', whereArgs: [id]);
+    }
+    for (final record in change.records) {
+      batch.insert(
+        'records',
+        _recordRow(record),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    for (final record in change.caughtUp) {
+      batch.insert(
+        'records',
+        _recordRow(record),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    for (final date in change.removedMarks) {
+      batch.delete('day_marks', where: 'date = ?', whereArgs: [dateKey(date)]);
+    }
+    for (final MapEntry(key: date, value: mark) in change.marks.entries) {
+      batch.insert('day_marks', {
+        'date': dateKey(date),
+        'kind': mark.name,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<void> close() async {

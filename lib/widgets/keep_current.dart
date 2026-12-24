@@ -6,8 +6,8 @@ import 'package:provider/provider.dart';
 
 import '../providers/attendance_provider.dart';
 
-/// Refreshes the attendance when a class ends, at midnight, and when the app
-/// comes back to the screen.
+/// Refreshes the attendance when a class ends and at midnight, and reads it
+/// again when the app comes back to the screen.
 class KeepCurrent extends StatefulWidget {
   const KeepCurrent({super.key, required this.child});
 
@@ -28,7 +28,7 @@ class _KeepCurrentState extends State<KeepCurrent> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    _lifecycle = AppLifecycleListener(onResume: _attendance.reload);
     _attendance.addListener(_schedule);
     _schedule();
   }

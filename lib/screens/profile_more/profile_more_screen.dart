@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/app_routes.dart';
 import '../../providers/attendance_provider.dart';
+import '../../providers/reminders.dart';
 import '../../providers/week_editor.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
@@ -37,6 +38,7 @@ class _ProfileMoreScreenState extends State<ProfileMoreScreen> {
     }
     context.read<WeekEditor>().discard();
     context.read<AttendanceProvider>().deleteEverything();
+    context.read<Reminders>().cancelAll();
     Navigator.of(context)
         .pushNamedAndRemoveUntil(AppRoutes.intro, (_) => false);
   }

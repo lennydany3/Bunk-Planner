@@ -1,5 +1,4 @@
 import '../models/attendance_book.dart';
-import '../models/class_record.dart';
 import 'class_schedule.dart';
 import 'dates.dart';
 import 'dot_scene.dart';
@@ -28,8 +27,7 @@ const semesterSquares = 320;
     });
   final recorded = [
     for (final record in records)
-      for (var i = 0; i < record.hours; i++)
-        record.status == ClassStatus.attended,
+      for (var i = 0; i < record.hours; i++) record.status.isPresent,
   ];
 
   var total = held + recorded.length;

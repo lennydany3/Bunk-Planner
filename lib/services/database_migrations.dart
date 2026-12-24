@@ -81,6 +81,32 @@ const databaseMigrations = <List<String>>[
       WHERE code <> ''
     ''',
   ],
+
+  // Version 3: on duty. SQLite cannot change a check, so the records move to a
+  // new table. All of this is one transaction.
+  [
+    '''
+    CREATE TABLE new_records (
+      id TEXT PRIMARY KEY,
+      subject_id INTEGER NOT NULL REFERENCES subjects (id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      slot_id INTEGER,
+      hours INTEGER NOT NULL CHECK (hours > 0),
+      status TEXT NOT NULL
+        CHECK (status IN ('attended', 'skipped', 'cancelled', 'onDuty')),
+      start_minute INTEGER,
+      end_minute INTEGER
+    )
+    ''',
+    '''
+    INSERT INTO new_records (id, subject_id, date, slot_id, hours, status,
+      start_minute, end_minute)
+    SELECT id, subject_id, date, slot_id, hours, status,
+      start_minute, end_minute FROM records
+    ''',
+    'DROP TABLE records',
+    'ALTER TABLE new_records RENAME TO records',
+  ],
 ];
 
 /// What SQL cannot do, by version. Runs right after the statements above.

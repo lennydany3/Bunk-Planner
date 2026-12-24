@@ -24,7 +24,7 @@ Android first.
 
 ## This project is different from most Flutter examples
 - Material comes from the `material_ui` package here. Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. Check `pubspec.yaml` and the installed SDK before using an API you are not sure about.
-- The final Android application id and namespace is `com.ascendry.bunkplanner`. The code still says `com.example.bunk_planner` until phase 6.4 changes it, before Firebase is connected.
+- The Android application id and namespace is `com.ascendry.bunkplanner`. It never changes again: Android would treat it as another app.
 
 ## Folder structure
 ```

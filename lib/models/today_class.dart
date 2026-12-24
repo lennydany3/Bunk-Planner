@@ -20,4 +20,5 @@ class TodayClass {
 
   bool get isSkipped => status == ClassStatus.skipped;
   bool get isCancelled => status == ClassStatus.cancelled;
+  bool get isOnDuty => status == ClassStatus.onDuty;
 }

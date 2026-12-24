@@ -13,7 +13,7 @@ import 'class_schedule.dart';
 import 'dates.dart';
 import 'day_periods.dart';
 
-enum WeekStatus { coming, over, skipped, cancelled }
+enum WeekStatus { coming, over, skipped, cancelled, onDuty }
 
 /// One class on one day.
 class WeekBlock {
@@ -75,6 +75,7 @@ List<WeekBlock> weekBlocks(
             ClassStatus.attended => WeekStatus.over,
             ClassStatus.skipped => WeekStatus.skipped,
             ClassStatus.cancelled => WeekStatus.cancelled,
+            ClassStatus.onDuty => WeekStatus.onDuty,
           },
         ),
       );

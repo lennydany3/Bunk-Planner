@@ -25,8 +25,11 @@ abstract final class AppRoutes {
   /// Onboarding, login, minimum attendance and adding a timetable.
   static const intro = '/intro';
 
-  /// The four tabs.
+  /// The four tabs. Takes the index of the one to open.
   static const home = '/home';
+  static const todayTab = 0;
+  static const subjectsTab = 2;
+  static const profileTab = 3;
 
   /// Takes the name of the page to go back to as its argument.
   static const share = '/share';
@@ -62,7 +65,7 @@ abstract final class AppRoutes {
 
   static final Map<String, Widget Function(BuildContext, Object?)> _screens = {
     intro: (_, _) => const IntroShell(),
-    home: (_, _) => const HomeShell(),
+    home: (_, tab) => HomeShell(startTab: tab as int? ?? todayTab),
     share: (_, from) => ShareScreen(backTo: from as String? ?? 'Subjects'),
     week: (_, from) => WeekScreen(backTo: from as String? ?? 'Today'),
     profileMore: (_, _) => const ProfileMoreScreen(),

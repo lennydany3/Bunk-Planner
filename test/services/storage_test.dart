@@ -122,12 +122,12 @@ void main() {
     final db = await openDatabase(
       '${await getDatabasesPath()}/${old.fileName}',
     );
-    expect(await db.getVersion(), 4);
+    expect(await db.getVersion(), databaseMigrations.length + 2);
     expect((await db.query('subjects')).first['room'], 'B12');
     await db.close();
   });
 
-  test('version 1 becomes version 2 without changing a total', () async {
+  test('version 1 is upgraded without changing a total', () async {
     useSystemSqlite();
     final path = '${await getDatabasesPath()}/bunk_planner.db';
     final old = await openDatabase(
@@ -204,6 +204,66 @@ void main() {
     expect(book.dayMarks, hasLength(1));
     expect(book.periods, isEmpty);
     await database.close();
+  });
+
+  test('version 2 keeps every record, and then takes on duty', () async {
+    useSystemSqlite();
+    final old = AttendanceDatabase(
+      migrations: databaseMigrations.sublist(0, 2),
+    );
+    await old.saveTimetable(setup.subjects, setup.slots);
+    ClassRecord record(int day, ClassStatus status, {int? slot, int? start}) =>
+        ClassRecord(
+          id: 'r$day',
+          subjectId: setup.subjects.first.id,
+          date: DateTime.utc(2026, 3, day),
+          hours: day,
+          status: status,
+          slotId: slot,
+          startMinute: start,
+          endMinute: start == null ? null : start + 50,
+        );
+    await old.apply(
+      BookChange(
+        records: [
+          record(1, ClassStatus.attended, slot: 1, start: 600),
+          record(2, ClassStatus.skipped),
+          record(3, ClassStatus.cancelled, slot: 2),
+        ],
+      ),
+    );
+    await old.close();
+
+    final database = AttendanceDatabase();
+    List<Object?> fields(ClassRecord r) => [
+      r.id, r.subjectId, r.date, r.slotId, //
+      r.hours, r.status, r.startMinute, r.endMinute,
+    ];
+    final first = setup.subjects.first.id;
+    expect((await database.load()).records.values.map(fields), <List<Object?>>[
+      [
+        'r1',
+        first,
+        DateTime.utc(2026, 3),
+        1,
+        1,
+        ClassStatus.attended,
+        600,
+        650,
+      ],
+      [
+        ...['r2', first, DateTime.utc(2026, 3, 2), null],
+        ...[2, ClassStatus.skipped, null, null],
+      ],
+      [
+        ...['r3', first, DateTime.utc(2026, 3, 3), 2],
+        ...[3, ClassStatus.cancelled, null, null],
+      ],
+    ]);
+    await database.apply(BookChange(records: [record(2, ClassStatus.onDuty)]));
+    await database.close();
+    final again = await AttendanceDatabase().load();
+    expect(again.records['r2']!.status, ClassStatus.onDuty);
   });
 
   test('periods, codes and hours come back', () async {

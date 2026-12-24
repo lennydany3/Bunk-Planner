@@ -163,7 +163,9 @@ class WeekTableBody extends StatelessWidget {
     look: switch (b.status) {
       WeekStatus.coming => isToday ? BlockLook.solid : BlockLook.rising,
       WeekStatus.skipped => BlockLook.striped,
-      WeekStatus.over || WeekStatus.cancelled => BlockLook.outline,
+      WeekStatus.over ||
+      WeekStatus.cancelled ||
+      WeekStatus.onDuty => BlockLook.outline,
     },
     color: b.status != WeekStatus.coming
         ? AppColors.gridBorder
@@ -181,7 +183,9 @@ class WeekTableBody extends StatelessWidget {
   }) => switch (b.status) {
     WeekStatus.coming => isToday && canSkip ? AppColors.black : AppColors.white,
     WeekStatus.skipped => AppColors.greyText,
-    WeekStatus.over || WeekStatus.cancelled => AppColors.greyHeadline,
+    WeekStatus.over ||
+    WeekStatus.cancelled ||
+    WeekStatus.onDuty => AppColors.greyHeadline,
   };
 }
 

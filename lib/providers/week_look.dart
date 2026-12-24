@@ -1,10 +1,7 @@
 part of 'attendance_provider.dart';
 
 /// The current week for looking at.
-mixin _WeekLook on ChangeNotifier, _DaysOffChoice {
-  TodayClass? get focused;
-  AttendanceResult _resultOf(Subject subject, {int? hours});
-
+mixin _WeekLook on ChangeNotifier, _DaysOffChoice, _TodayMarks {
   /// All classes of this week, in order.
   List<WeekBlock> get week =>
       weekBlocks(_book, now: _now, semesterEnds: _settings.semesterEnds);

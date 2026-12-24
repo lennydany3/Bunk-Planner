@@ -4,6 +4,7 @@ import 'package:bunk_planner/widgets/text_row.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
 import 'harness.dart';
 
 void main() {
@@ -349,18 +350,66 @@ void main() {
 
   testWidgets('a cancelled class and a holiday, with undo', (tester) async {
     final attendance = await startApp(tester, route: AppRoutes.home);
-    await tapText(tester, 'Class cancelled');
+    await mark(tester, 'Class cancelled', 'Slide to mark cancelled');
     sees('DBMS is cancelled,');
     sees('cancelled');
     expect(find.text('Class cancelled'), findsNothing);
     await tapText(tester, 'Undo');
     sees('Skip DBMS today,');
-    await tapText(tester, 'Holiday today');
+    await mark(tester, 'Holiday today', 'Slide to mark holiday');
     sees("It's a holiday,");
     sees('nothing counts.');
     expect(attendance.isHolidayToday, true);
     await tapText(tester, 'Undo');
     sees('Skip DBMS today,');
+  });
+
+  testWidgets('on duty, with undo', (tester) async {
+    await startApp(tester, route: AppRoutes.home);
+    await mark(tester, 'On duty', 'Slide to mark on duty');
+    sees('On duty for DBMS,');
+    sees('counts as present.');
+    sees('on duty');
+    expect(find.text('On duty'), findsNothing);
+    await tapText(tester, 'Undo');
+    sees('Skip DBMS today,');
+    // Also for a class that was marked as skipped before.
+    await slide(tester, 'Slide to skip');
+    await mark(tester, 'On duty', 'Slide to mark on duty');
+    sees('On duty for DBMS,');
+    await tapText(tester, 'Subjects');
+    sees('40 of 50 attended');
+  });
+
+  testWidgets('a choice does nothing until the slide', (tester) async {
+    final attendance = await startApp(tester, route: AppRoutes.home);
+    Finder bar(String label) => find.bySemanticsLabel(label);
+    await tapText(tester, 'On duty');
+    sees('Skip DBMS today,');
+    expect(attendance.today.first.status, null);
+    expect(bar('Slide to mark on duty'), findsOneWidget);
+    await tapText(tester, 'Holiday today'); // Only one at a time.
+    expect(bar('Slide to mark holiday'), findsOneWidget);
+    await tapText(tester, 'Holiday today'); // Again lets go of it.
+    expect(bar('Slide to skip'), findsOneWidget);
+
+    // It is not carried over to another class or another visit.
+    await tapText(tester, 'On duty');
+    await tapText(tester, 'Maths');
+    expect(bar('Slide to skip'), findsOneWidget);
+    await tapText(tester, 'On duty');
+    await tapText(tester, 'Subjects');
+    await tapText(tester, 'Today');
+    expect(bar('Slide to skip'), findsOneWidget);
+
+    // A marked class shows Undo, until something else is picked.
+    await slide(tester, 'Slide to skip');
+    sees('Undo');
+    await tapText(tester, 'Class cancelled');
+    expect(find.text('Undo'), findsNothing);
+    await tapText(tester, 'Class cancelled');
+    sees('Undo');
+    expect(attendance.today[1].isSkipped, true);
   });
 
   testWidgets('undo last', (tester) async {
@@ -545,5 +594,62 @@ void main() {
     await run(tester, 100);
     sees('Days off');
     expect(find.text('Your week,'), findsNothing);
+  });
+
+  testWidgets('the switches ask for permission', (tester) async {
+    final notifications = FakeNotifications(isOn: false, answer: false);
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      introDone: true,
+      notifications: notifications,
+    );
+    expect(notifications.planned, isNotEmpty);
+    expect(notifications.timesAsked, 0); // Not at launch.
+    // Both are on from an earlier version. Refusing turns them off.
+    await tapText(tester, 'Profile');
+    expect(notifications.timesAsked, 1);
+    expect(attendance.askAfterClass, false);
+    expect(attendance.warnWhenLow, false);
+    expect(notifications.planned, isEmpty);
+    expect(find.textContaining('Allow notifications'), findsOneWidget);
+
+    await tapText(tester, 'Warn when low');
+    expect(attendance.warnWhenLow, false);
+    notifications.answer = true;
+    await tapText(tester, 'Warn when low');
+    expect(attendance.warnWhenLow, true);
+    expect(attendance.askAfterClass, false);
+    expect(find.textContaining('Allow notifications'), findsNothing);
+    await tapText(tester, 'Ask after class');
+    expect(notifications.timesAsked, 3); // Android already said yes.
+    expect(notifications.planned, isNotEmpty);
+
+    await tapText(tester, 'More');
+    await tapText(tester, 'Delete data');
+    await tapText(tester, 'Tap to confirm');
+    expect(notifications.planned, isEmpty);
+  });
+
+  testWidgets('a tapped notification opens the right page', (tester) async {
+    final notifications = FakeNotifications();
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      introDone: true,
+      notifications: notifications,
+    );
+    await tapText(tester, 'Profile');
+    await tapText(tester, 'More');
+    notifications.onOpen!(attendance.today[2].recordId);
+    await run(tester, 100);
+    sees('Go to OS today,');
+    notifications.onOpen!('2026-03-17/3'); // A week ago.
+    await run(tester, 100);
+    expect(find.textContaining('OS today'), findsNothing);
+    sees('Skips left');
+    notifications.onOpen!(''); // A warning.
+    await run(tester, 100);
+    expect(tester.takeException(), null);
   });
 }
