@@ -1,0 +1,10 @@
+{
+	// The admin website. Only files: the data comes from Firestore, which
+	// checks who is asking.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "bunk-admin",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"preview_urls": false,
+	"assets": { "directory": "../build/admin" }
+}

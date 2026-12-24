@@ -54,3 +54,6 @@ lib/firebase_options.dart
 worker/.dev.vars
 worker/.wrangler/
 worker/node_modules/
+
+# The keys of the admin website.
+/admin.json

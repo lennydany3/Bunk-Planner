@@ -43,7 +43,7 @@ class TimetablePicture extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           WeekGridDays(dayCount: timetable.dayCount, today: today),
-          _Classes(timetable),
+          TimetableClasses(timetable),
           const SizedBox(height: 24),
           DecoratedBox(
             decoration: const BoxDecoration(border: Border(top: LineRow.line)),
@@ -76,8 +76,8 @@ class TimetablePicture extends StatelessWidget {
 }
 
 /// Times, breaks and classes to scale, like the week in the app.
-class _Classes extends StatelessWidget {
-  const _Classes(this.timetable);
+class TimetableClasses extends StatelessWidget {
+  const TimetableClasses(this.timetable, {super.key});
 
   static const _height = 440.0;
   static const _smallest = 44.0;

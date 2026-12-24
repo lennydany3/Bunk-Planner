@@ -147,6 +147,7 @@ flowchart LR
 - **The phone is the source of truth.** The app opens and works with no internet.
 - **Guest data never leaves the phone,** unless you share a timetable yourself.
 - **A shared timetable travels inside the link,** after the `#`. It is never stored online.
+- **If you sign in, the admin can see your backup:** name, class, timetable and attendance. Guests have no backup, so nobody sees theirs.
 - **Photos are not kept** by Bunk's reader. It saves only the resulting timetable, for 30 days, so the same photo isn't read twice.
 - **It never asks for your college portal password.**
 
@@ -222,6 +223,24 @@ To make the app share links to your own copy, add `--dart-define=SITE_URL=https:
 </details>
 
 <details>
+<summary><b>The admin website</b></summary>
+<br>
+
+Lists everyone with a backup: timetable, attendance and history. It can only look, never change anything. [`firestore.rules`](firestore.rules) decides who the admin is, so put your own email there.
+
+1. Add a web app to your Firebase project, and put its keys in `admin.json`, which stays out of the repo:
+
+   ```json
+   { "FIREBASE_WEB_API_KEY": "...", "FIREBASE_WEB_APP_ID": "..." }
+   ```
+
+2. Publish the rules with `firebase deploy --only firestore:rules`. This replaces the ones that are live.
+3. Run `npm run admin:deploy` in `worker/`.
+4. Add the address it prints to the authorized domains in Firebase Authentication.
+
+</details>
+
+<details>
 <summary><b>Where things are</b></summary>
 <br>
 
@@ -229,6 +248,7 @@ To make the app share links to your own copy, add `--dart-define=SITE_URL=https:
 lib/
 ├── main.dart         the app
 ├── main_share.dart   the website for shared timetables
+├── main_admin.dart   the website for the admin
 ├── config/           constants, routes, feature switches
 ├── theme/            colours and text styles
 ├── models/           data classes

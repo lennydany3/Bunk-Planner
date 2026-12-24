@@ -32,10 +32,10 @@ class CloudService {
   Future<CloudCopy?> read(String uid) => _reach(() async {
     final found = await _document(uid)
         .get(const GetOptions(source: Source.server));
-    return _copyOf(found.data());
+    return copyOf(found.data());
   });
 
-  static CloudCopy? _copyOf(Map<String, dynamic>? data) {
+  static CloudCopy? copyOf(Map<String, dynamic>? data) {
     if (data == null) return null;
     final revision = data['revision'], savedAt = data['updatedAt'];
     final writeId = data['writeId'];
@@ -58,7 +58,7 @@ class CloudService {
   }) => _reach(
     () => _firestore.runTransaction((transaction) async {
       final document = _document(uid);
-      final there = _copyOf((await transaction.get(document)).data());
+      final there = copyOf((await transaction.get(document)).data());
       if (there?.revision != revision) throw const CloudConflict();
       final next = (revision ?? 0) + 1;
       transaction.set(document, {

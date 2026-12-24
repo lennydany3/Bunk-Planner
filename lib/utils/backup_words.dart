@@ -17,6 +17,14 @@ String momentWords(DateTime moment, DateTime now) {
   };
 }
 
+/// "today", "yesterday" or "24 Mar".
+String dayWords(DateTime moment, DateTime now) =>
+    switch (dateOf(now).difference(dateOf(moment)).inDays) {
+      0 => 'today',
+      1 => 'yesterday',
+      _ => dayAndMonth(moment),
+    };
+
 /// For the Backup row in Profile, More.
 String backupWords(BackupStatus status, DateTime? savedAt, DateTime now) =>
     switch (status) {

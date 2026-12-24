@@ -5,7 +5,9 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "admin:build": "cd .. && flutter build web -t lib/main_admin.dart --no-web-resources-cdn --dart-define-from-file=admin.json -o build/admin && cd worker && node -e \"fs.copyFileSync('admin_headers', '../build/admin/_headers')\"",
+    "admin:deploy": "npm run admin:build && wrangler deploy -c admin.jsonc"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",

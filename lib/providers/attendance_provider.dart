@@ -6,7 +6,6 @@ import '../models/attendance_book.dart';
 import '../models/class_record.dart';
 import '../models/class_slot.dart';
 import '../models/shared_timetable.dart';
-import '../models/period.dart';
 import '../models/subject.dart';
 import '../models/timetable_setup.dart';
 import '../models/timetable_copy.dart';
@@ -24,6 +23,7 @@ import '../utils/notification_plan.dart' as plan;
 import '../utils/semester_grid.dart' as grid;
 import '../utils/subject_code.dart';
 import '../utils/week_draft.dart';
+import '../utils/timetable_of.dart';
 import '../utils/week_view.dart';
 
 part 'days_off_choice.dart';
