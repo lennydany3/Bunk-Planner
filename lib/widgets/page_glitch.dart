@@ -8,14 +8,15 @@ import 'page_glitch_painter.dart';
 /// Breaks the text and controls of one page into those of the next, in the
 /// same squares and at the same time as the dot picture changes.
 ///
-/// Both pages are on screen during the change. `PageFrame` wraps everything
-/// except the picture in a [GlitchLayer].
+/// Both pages are on screen during the change. `PageFrame` wraps its parts in
+/// [GlitchLayer]s.
 class PageGlitch extends InheritedWidget {
   const PageGlitch({
     super.key,
     required this.progress,
     required this.changing,
     this.leaving = false,
+    this.betweenRoutes = false,
     required super.child,
   });
 
@@ -26,8 +27,12 @@ class PageGlitch extends InheritedWidget {
 
   final bool changing;
 
-  /// The page on its way out. It gave its picture to the next one.
+  /// The page on its way out.
   final bool leaving;
+
+  /// Each page is a route of its own. The one that leaves keeps its picture,
+  /// which breaks up too. Otherwise the next page has taken it over.
+  final bool betweenRoutes;
 
   static PageGlitch? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<PageGlitch>();
@@ -36,7 +41,8 @@ class PageGlitch extends InheritedWidget {
   bool updateShouldNotify(PageGlitch oldWidget) =>
       oldWidget.progress != progress ||
       oldWidget.changing != changing ||
-      oldWidget.leaving != leaving;
+      oldWidget.leaving != leaving ||
+      oldWidget.betweenRoutes != betweenRoutes;
 }
 
 /// One part of a page. Shows [child] as it is while no page is changing.

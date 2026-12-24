@@ -1,6 +1,7 @@
 import '../models/class_record.dart';
 import 'attendance_calculator.dart';
 import 'dot_scene.dart';
+import 'week_view.dart';
 
 /// The words and picture that answer "can I skip?".
 typedef Answer = ({String line1, String line2, DotClip clip, bool canSkip});
@@ -71,6 +72,23 @@ String todayStatus(AttendanceResult result, ClassStatus? status) {
     final n => '$n left',
   };
 }
+
+/// The second headline line above the week. [skips] is null without classes
+/// that are still to come.
+String weekHeadline(int? skips) => switch (skips) {
+  null => 'nothing left to attend.',
+  0 => 'go to all of it.',
+  final n => 'skip up to $n.',
+};
+
+/// The word for one class of the week. Only coming ones need [result].
+String weekStatus(WeekStatus status, AttendanceResult? result) =>
+    switch (status) {
+      WeekStatus.coming => todayStatus(result!, null),
+      WeekStatus.over => 'over',
+      WeekStatus.skipped => 'skipped',
+      WeekStatus.cancelled => 'cancelled',
+    };
 
 /// The status in the subject list.
 String subjectStatus(AttendanceResult result) => result.skipsLeft > 0

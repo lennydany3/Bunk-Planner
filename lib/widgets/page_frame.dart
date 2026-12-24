@@ -58,7 +58,9 @@ class PageFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final picture = this.picture;
     final tone = picture is DotPicture ? picture.tone : DotTone.skip;
-    final isLeaving = PageGlitch.of(context)?.leaving ?? false;
+    final glitch = PageGlitch.of(context);
+    final keepsPicture = glitch?.betweenRoutes ?? false;
+    final isLeaving = glitch?.leaving ?? false;
     return CustomMultiChildLayout(
       delegate: _FrameLayout(
         shape: picture == null ? null : pictureShape,
@@ -85,7 +87,10 @@ class PageFrame extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (!isLeaving) picture,
+                if (keepsPicture)
+                  GlitchLayer(tone: tone, child: picture)
+                else if (!isLeaving)
+                  picture,
                 if (onPicture case final child?)
                   Positioned(left: sideMargin, bottom: 16, child: child),
               ],

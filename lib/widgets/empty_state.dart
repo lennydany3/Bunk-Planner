@@ -15,6 +15,7 @@ class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     this.topLeft = '',
+    this.topRight,
     required this.line1,
     required this.line2,
     required this.clip,
@@ -31,6 +32,7 @@ class EmptyState extends StatelessWidget {
     this.isOpen = true,
     this.pictureKey,
   }) : topLeft = '',
+       topRight = null,
        line1 = 'Nothing here yet,',
        line2 = 'add your classes.',
        clip = DotClip.classroom,
@@ -43,6 +45,7 @@ class EmptyState extends StatelessWidget {
        );
 
   final String topLeft;
+  final Widget? topRight;
   final String line1;
   final String line2;
   final DotClip clip;
@@ -60,6 +63,7 @@ class EmptyState extends StatelessWidget {
         topLeft,
         style: AppTextStyles.label.copyWith(color: AppColors.greyText),
       ),
+      topRight: topRight,
       headline: Headline(line1, line2),
       picture: isOpen
           ? DotPicture(

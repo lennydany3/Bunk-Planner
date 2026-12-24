@@ -6,6 +6,7 @@ import '../models/week_class.dart';
 import '../theme/app_colors.dart';
 import '../utils/dates.dart';
 import '../utils/week_draft.dart';
+import '../utils/week_grid_frame.dart';
 import 'week_grid_cell.dart';
 import 'week_grid_dots.dart';
 
@@ -29,11 +30,14 @@ abstract final class GridSize {
 
 /// The names of the days, in line with the columns of a [WeekGrid].
 class WeekGridDays extends StatelessWidget {
-  const WeekGridDays({super.key, required this.dayCount});
+  const WeekGridDays({super.key, required this.dayCount, this.today});
 
   static const height = 24.0;
 
   final int dayCount;
+
+  /// The day that stands out.
+  final int? today;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +53,7 @@ class WeekGridDays extends StatelessWidget {
                 padding: const EdgeInsets.only(right: WeekGridCell.gap),
                 child: GridText(
                   shortNameOfWeekday(day),
-                  color: AppColors.greyText,
+                  color: day == today ? AppColors.white : AppColors.greyText,
                   semanticLabel: nameOfWeekday(day),
                 ),
               ),
@@ -177,8 +181,14 @@ class _WeekGridState extends State<WeekGrid> {
                       for (final p in draft.placed)
                         (
                           rect: _visible(cell(p.item.weekday, p.first, p.last)),
-                          isChosen: p.item.subjectId == widget.chosen?.id,
+                          look: p.item.subjectId == widget.chosen?.id
+                              ? BlockLook.solid
+                              : BlockLook.outline,
+                          color: p.item.subjectId == widget.chosen?.id
+                              ? AppColors.white
+                              : AppColors.gridBorder,
                           id: p.item,
+                          phase: 0,
                         ),
                     ],
                   ),

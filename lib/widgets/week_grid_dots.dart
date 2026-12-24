@@ -2,20 +2,28 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
-import '../theme/app_colors.dart';
 import '../utils/dot_math.dart';
 import '../utils/week_grid_frame.dart';
 import 'frame_pacer.dart';
 import 'pixel_image.dart';
 
-/// One class. A block with an [id] that was not there before fills up.
-typedef GridDotsBlock = ({Rect rect, bool isChosen, Object id});
+/// One class. A solid block with an [id] that was not there before fills up.
+typedef GridDotsBlock = ({
+  Rect rect,
+  BlockLook look,
+  Color color,
+  Object id,
+  int phase,
+});
 
 /// The classes of the grid as dots, without their text.
 class WeekGridDots extends StatefulWidget {
-  const WeekGridDots({super.key, required this.blocks});
+  const WeekGridDots({super.key, required this.blocks, this.timeMark});
 
   final List<GridDotsBlock> blocks;
+
+  /// Where the dotted line for the time goes.
+  final Rect? timeMark;
 
   @override
   State<WeekGridDots> createState() => _WeekGridDotsState();
@@ -40,7 +48,9 @@ class _WeekGridDotsState extends State<WeekGridDots> with PacedState {
     _filling.removeWhere((id, _) => !now.contains(id));
     if (!still) {
       for (final b in widget.blocks) {
-        if (b.isChosen && !before.contains(b.id)) _filling[b.id] = null;
+        if (b.look == BlockLook.solid && !before.contains(b.id)) {
+          _filling[b.id] = null;
+        }
       }
     }
     pacer.wake();
@@ -60,6 +70,15 @@ class _WeekGridDotsState extends State<WeekGridDots> with PacedState {
       width: grid.columns,
       height: grid.rows,
       seconds: still ? 1 : nowMs / 1000,
+      mark: switch (widget.timeMark) {
+        null => null,
+        final r => (
+          left: dots(r.left),
+          top: dots(r.top),
+          right: dots(r.right),
+          bottom: dots(r.bottom),
+        ),
+      },
       blocks: [
         for (final b in widget.blocks)
           GridBlock(
@@ -67,18 +86,23 @@ class _WeekGridDotsState extends State<WeekGridDots> with PacedState {
             top: dots(b.rect.top),
             right: dots(b.rect.right),
             bottom: dots(b.rect.bottom),
-            look: b.isChosen ? BlockLook.solid : BlockLook.outline,
-            color: argbToPixel(
-              (b.isChosen ? AppColors.white : AppColors.gridBorder).toARGB32(),
-            ),
+            look: b.look,
+            color: argbToPixel(b.color.toARGB32()),
+            phase: b.phase,
             filled: _filledPart(b.id, nowMs),
           ),
       ],
     );
     _image.show(_pixels, grid.columns, grid.rows);
-    if (still || !widget.blocks.any((b) => b.isChosen)) return null;
+    if (still || !_moves) return null;
     return _filling.isEmpty ? _steadyGap : Duration.zero;
   }
+
+  bool get _moves =>
+      widget.timeMark != null ||
+      widget.blocks.any(
+        (b) => b.look == BlockLook.solid || b.look == BlockLook.rising,
+      );
 
   double _filledPart(Object id, double nowMs) {
     if (!_filling.containsKey(id)) return 1;

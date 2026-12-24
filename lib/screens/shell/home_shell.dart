@@ -5,6 +5,7 @@ import '../../providers/attendance_provider.dart';
 import '../../theme/dot_tone.dart';
 import '../../widgets/app_page.dart';
 import '../../widgets/page_frame.dart';
+import '../../widgets/page_glitch.dart';
 import '../../widgets/pixel_tab_bar.dart';
 import '../days_off/days_off_screen.dart';
 import '../profile/profile_screen.dart';
@@ -59,10 +60,14 @@ class _HomeShellState extends State<HomeShell> {
               PageFrame.sideMargin,
               8,
             ),
-            child: PixelTabBar(
-              index: _index,
+            child: GlitchLayer(
               tone: tone,
-              onChanged: (i) => setState(() => _index = i),
+              isPinnedToBottom: true,
+              child: PixelTabBar(
+                index: _index,
+                tone: tone,
+                onChanged: (i) => setState(() => _index = i),
+              ),
             ),
           ),
         ],

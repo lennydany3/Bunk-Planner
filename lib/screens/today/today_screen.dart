@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../config/app_routes.dart';
 import '../../models/class_record.dart';
 import '../../models/today_class.dart';
 import '../../providers/attendance_provider.dart';
@@ -17,6 +18,7 @@ import '../../widgets/headline.dart';
 import '../../widgets/line_row.dart';
 import '../../widgets/page_frame.dart';
 import '../../widgets/slide_bar.dart';
+import '../../widgets/text_action.dart';
 import 'widgets/mark_actions.dart';
 
 class TodayScreen extends StatelessWidget {
@@ -55,10 +57,17 @@ class TodayScreen extends StatelessWidget {
         pictureKey: pictureKey,
       );
     }
+    final openWeek = TextAction(
+      'Week',
+      underlined: true,
+      onTap: () =>
+          Navigator.of(context).pushNamed(AppRoutes.week, arguments: 'Today'),
+    );
     if (focus == null) {
       final isHoliday = attendance.isHolidayToday;
       return EmptyState(
         topLeft: attendance.weekday,
+        topRight: openWeek,
         line1: isHoliday ? "It's a holiday," : 'No classes today,',
         line2: isHoliday ? 'nothing counts.' : 'nothing to skip.',
         clip: DotClip.train,
@@ -81,6 +90,7 @@ class TodayScreen extends StatelessWidget {
         '${attendance.weekday} ${clockTime(focus.slot.startMinute)}',
         style: AppTextStyles.label.copyWith(color: AppColors.greyText),
       ),
+      topRight: openWeek,
       headline: Headline(answer.line1, answer.line2),
       picture: isOpen
           ? DotPicture(

@@ -16,7 +16,10 @@ import '../screens/profile_more/profile_more_screen.dart';
 import '../screens/share/share_screen.dart';
 import '../screens/shell/home_shell.dart';
 import '../screens/shell/intro_shell.dart';
+import '../screens/week/week_screen.dart';
 import '../widgets/app_page.dart';
+import '../widgets/page_glitch.dart';
+import '../widgets/route_glitch.dart';
 
 abstract final class AppRoutes {
   /// Onboarding, login, minimum attendance and adding a timetable.
@@ -27,6 +30,9 @@ abstract final class AppRoutes {
 
   /// Takes the name of the page to go back to as its argument.
   static const share = '/share';
+
+  /// The timetable of this week. Takes the name of the page to go back to.
+  static const week = '/week';
   static const profileMore = '/profile/more';
 
   /// Opened from Profile. The intro has its own copy of this page.
@@ -58,6 +64,7 @@ abstract final class AppRoutes {
     intro: (_, _) => const IntroShell(),
     home: (_, _) => const HomeShell(),
     share: (_, from) => ShareScreen(backTo: from as String? ?? 'Subjects'),
+    week: (_, from) => WeekScreen(backTo: from as String? ?? 'Today'),
     profileMore: (_, _) => const ProfileMoreScreen(),
     login: (context, _) =>
         AppPage(child: LoginScreen(onDone: Navigator.of(context).pop)),
@@ -73,15 +80,31 @@ abstract final class AppRoutes {
     if (kDebugMode) dotCheck: (_, _) => const DotCheckScreen(),
   };
 
-  /// Screens swap at once: the dot picture does the moving, not the page.
+  /// Pages that the one before breaks up into.
+  static const _breaksUp = {week};
+
+  /// Other screens swap at once: the dot picture does the moving.
   static Route<void>? onGenerateRoute(RouteSettings settings) {
     final builder = _screens[settings.name];
     if (builder == null) return null;
+    final still = WidgetsBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .disableAnimations;
     return PageRouteBuilder<void>(
       settings: settings,
-      transitionDuration: Duration.zero,
+      transitionDuration: _breaksUp.contains(settings.name) && !still
+          ? PageGlitch.duration
+          : Duration.zero,
       reverseTransitionDuration: Duration.zero,
-      pageBuilder: (context, _, _) => builder(context, settings.arguments),
+      pageBuilder: (context, entering, covering) => RouteGlitch(
+        entering: entering,
+        covering: covering,
+        child: Builder(
+          builder: (context) => builder(context, settings.arguments),
+        ),
+      ),
     );
   }
 

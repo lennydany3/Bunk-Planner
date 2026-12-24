@@ -50,7 +50,20 @@ class _ProfileMoreScreenState extends State<ProfileMoreScreen> {
     void openDetails() => _open(AppRoutes.editDetails);
 
     // Help has no screen yet.
+    final count = attendance.classCount;
     final rows = <(String, String, VoidCallback?)>[
+      if (count == 0)
+        (
+          'Timetable',
+          'add classes',
+          () => _open(AppRoutes.classTimes, arguments: true),
+        )
+      else
+        (
+          'Timetable',
+          count == 1 ? '1 class' : '$count classes',
+          () => _open(AppRoutes.week, arguments: 'Profile'),
+        ),
       ('Your details', attendance.personName, openDetails),
       ('Semester ends', ends == null ? '' : dayAndMonth(ends), openDetails),
       (

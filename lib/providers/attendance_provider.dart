@@ -18,16 +18,18 @@ import '../utils/dot_scene.dart';
 import '../utils/semester_grid.dart' as grid;
 import '../utils/subject_code.dart';
 import '../utils/week_draft.dart';
+import '../utils/week_view.dart';
 
 part 'days_off_choice.dart';
 part 'settings_changes.dart';
 part 'timetable_editing.dart';
+part 'week_look.dart';
 
 /// Attendance, days off and settings for every screen.
 ///
 /// Changes show at once and are then saved one after the other.
 class AttendanceProvider extends ChangeNotifier
-    with _SettingsChanges, _DaysOffChoice, _TimetableEditing {
+    with _SettingsChanges, _DaysOffChoice, _TimetableEditing, _WeekLook {
   AttendanceProvider({
     required this._database,
     required this._settingsService,
@@ -140,6 +142,7 @@ class AttendanceProvider extends ChangeNotifier
 
   /// The class in focus: the tapped one, or else the next one to end. Null
   /// without classes today.
+  @override
   TodayClass? get focused {
     final classes = today;
     if (classes.isEmpty) return null;
@@ -157,8 +160,8 @@ class AttendanceProvider extends ChangeNotifier
     notifyListeners();
   }
 
-  /// The answer for one class, with its own hours. If it already counts as attended, this is what
-  /// it was before, because skipping would change that.
+  /// The answer for one class, with its own hours. If it already counts as
+  /// attended, this is what it was before, because skipping would change that.
   AttendanceResult resultForClass(TodayClass c) => _resultOf(
     c.subject,
     hours: c.slot.hours,
@@ -196,6 +199,7 @@ class AttendanceProvider extends ChangeNotifier
   AttendanceResult resultFor(Subject subject) => _resultOf(subject);
 
   /// Without [hours] for the shortest class of the subject.
+  @override
   AttendanceResult _resultOf(Subject subject, {int? hours, String? except}) {
     final total = schedule.hoursOf(_book, subject, except: except);
     return calculateAttendance(

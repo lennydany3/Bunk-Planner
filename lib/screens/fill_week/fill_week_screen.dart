@@ -52,7 +52,10 @@ class _FillWeekScreenState extends State<FillWeekScreen> {
         (route) => route.isFirst,
       );
     } else {
-      navigator.popUntil((route) => route.isFirst);
+      // Back to the week if it was opened from there.
+      navigator.popUntil(
+        (route) => route.isFirst || route.settings.name == AppRoutes.week,
+      );
     }
   }
 

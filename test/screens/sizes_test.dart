@@ -159,6 +159,20 @@ void main() {
         for (final text in ['+ New', 'Times', 'Done, 28 classes']) {
           expect(find.text(text).hitTestable(), findsOneWidget, reason: text);
         }
+
+        await startApp(
+          tester,
+          route: AppRoutes.week,
+          withDesignWeek: true,
+          size: size,
+          textScale: scale,
+          pixelRatio: ratio,
+          insets: insets,
+        );
+        checkPage(tester, size, 'week');
+        for (final text in ['Edit', '< Today', 'Share timetable']) {
+          expect(find.text(text).hitTestable(), findsOneWidget, reason: text);
+        }
       },
     );
   }

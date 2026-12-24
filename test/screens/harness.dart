@@ -36,6 +36,7 @@ Future<AttendanceProvider> startApp(
   bool empty = false,
   bool introDone = false,
   bool withDesignWeek = false,
+  DateTime Function()? clock,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -87,7 +88,7 @@ Future<AttendanceProvider> startApp(
               semesterEnds: setup.semesterEnds,
             ),
     ),
-    clock: () => designDay,
+    clock: clock ?? () => designDay,
     signedIn: signedIn,
   );
   await attendance.load();

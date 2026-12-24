@@ -472,4 +472,78 @@ void main() {
     expect(attendance.today.first.isSkipped, false);
     expect(attendance.resultFor(attendance.subjects.first).held, 0);
   });
+
+  testWidgets('looking at the week, and editing it from there', (tester) async {
+    await startApp(tester, route: AppRoutes.home, introDone: true);
+    await tapText(tester, 'Maths');
+    await tapText(tester, 'Week');
+    sees('Your week,');
+    sees('< Today');
+    sees('Tue, 11:00 to 12:00'); // The class in focus on Today.
+    sees('last one');
+    await tapLabel(tester, 'Tuesday, 10:00 to 11:00, DBMS, 3 left');
+    sees('Tue, 10:00 to 11:00');
+    sees('3 left');
+
+    await tapText(tester, 'Edit');
+    await tapLabel(tester, 'Tuesday, 10:00 to 11:00, DBMS');
+    await tapText(tester, 'Done, 14 classes');
+    sees('Your week,'); // Back where it came from.
+    expect(find.bySemanticsLabel(RegExp('^Tuesday.*DBMS')), findsNothing);
+
+    await tapText(tester, 'Share timetable');
+    await tapText(tester, '< Week');
+    await tapText(tester, '< Today');
+    await tapText(tester, 'Profile');
+    await tapText(tester, 'More');
+    sees('14 classes');
+    await tapText(tester, 'Timetable');
+    await tapText(tester, '< Profile');
+    sees('The small stuff,');
+  });
+
+  testWidgets('skips, holidays and an empty timetable in the week', (
+    tester,
+  ) async {
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      introDone: true,
+    );
+    attendance.skip(attendance.today.first);
+    await tapText(tester, 'Week');
+    expect(
+      find.bySemanticsLabel('Tuesday, 10:00 to 11:00, DBMS, skipped'),
+      findsOneWidget,
+    );
+    attendance.setHolidayToday(isHoliday: true);
+    await run(tester, 100);
+    sees('holiday');
+    expect(find.bySemanticsLabel(RegExp('^Tuesday, 10')), findsNothing);
+    attendance.saveWeek(attendance.savedWeek.withClasses([]));
+    await run(tester, 100);
+    sees('nothing left to attend.');
+    expect(tester.takeException(), null);
+    await tapText(tester, '< Today');
+    await tapText(tester, 'Profile');
+    await tapText(tester, 'More');
+    sees('add classes');
+  });
+
+  testWidgets('Today breaks up into the week, and nothing is left of it', (
+    tester,
+  ) async {
+    await startApp(tester, route: AppRoutes.home, still: false);
+    await tester.tap(find.text('Week'));
+    await run(tester, 300);
+    sees('Today'); // Both are on screen.
+    sees('Your week,');
+    await run(tester, 700);
+    sees('Your week,');
+    expect(find.text('Days off'), findsNothing);
+    await tester.tap(find.text('< Today'));
+    await run(tester, 100);
+    sees('Days off');
+    expect(find.text('Your week,'), findsNothing);
+  });
 }

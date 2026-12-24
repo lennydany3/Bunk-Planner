@@ -10,8 +10,14 @@ enum BlockLook {
   /// Filled, with moving dots in the lower part.
   solid,
 
+  /// A border, with moving dots that rise from the bottom.
+  rising,
+
   /// Only a border.
   outline,
+
+  /// A border and diagonal stripes.
+  striped,
 }
 
 /// One class in the grid, measured in dots.
@@ -24,6 +30,7 @@ class GridBlock {
     required this.look,
     required this.color,
     this.filled = 1,
+    this.phase = 0,
   });
 
   final int left;
@@ -39,6 +46,9 @@ class GridBlock {
 
   /// From 0 to 1 while it turns from squares into a solid block.
   final double filled;
+
+  /// Moves the wave of rising dots, so that not all days look the same.
+  final int phase;
 }
 
 /// Draws all [blocks] on black.
@@ -48,6 +58,7 @@ void drawWeekGrid(
   required int height,
   required List<GridBlock> blocks,
   required double seconds,
+  TimeMark? mark,
 }) {
   pixels.fillRange(0, width * height, blackPixel);
   for (final b in blocks) {
@@ -58,15 +69,36 @@ void drawWeekGrid(
       final edgeRow = y == b.top || y == b.bottom - 1;
       for (var x = b.left; x < right; x++) {
         final edge = edgeRow || x == b.left || x == b.right - 1;
-        if (!(b.look == BlockLook.solid
-            ? _isSolidDot(b, x, y, down, seconds)
-            : edge)) {
-          continue;
-        }
-        pixels[y * width + x] = b.color;
+        final isOn = switch (b.look) {
+          BlockLook.solid => _isSolidDot(b, x, y, down, seconds),
+          BlockLook.rising => edge || _isRisingDot(b, x, y, down, seconds),
+          BlockLook.outline => edge,
+          BlockLook.striped => edge || (x + y) % 8 < 2,
+        };
+        if (isOn) pixels[y * width + x] = b.color;
       }
     }
   }
+  if (mark == null) return;
+  final moved = (seconds * 6).toInt();
+  for (var y = math.max(0, mark.top); y < math.min(mark.bottom, height); y++) {
+    for (var x = mark.left; x < math.min(mark.right, width); x++) {
+      final isOn = (x - mark.left + moved) % 4 < 2;
+      pixels[y * width + x] = isOn ? _whitePixel : blackPixel;
+    }
+  }
+}
+
+/// The dotted line at the time it is now, measured in dots.
+typedef TimeMark = ({int left, int top, int right, int bottom});
+
+const _whitePixel = 0xFFFFFFFF;
+
+bool _isRisingDot(GridBlock b, int x, int y, double down, double seconds) {
+  if (down <= 0.5) return false;
+  final wave = 0.5 + 0.5 * math.sin(x * 0.12 - seconds * 1.6 + b.phase);
+  final light = (down - 0.5) * 1.5 * (0.45 + 0.55 * wave);
+  return light > bayerFractions[bayerIndex(x, y)];
 }
 
 bool _isSolidDot(GridBlock b, int x, int y, double down, double seconds) {

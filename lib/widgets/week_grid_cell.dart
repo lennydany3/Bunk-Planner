@@ -76,12 +76,14 @@ class GridText extends StatelessWidget {
     required this.color,
     this.alignment = Alignment.topCenter,
     this.semanticLabel,
+    this.isCrossedOut = false,
   });
 
   final String text;
   final Color color;
   final Alignment alignment;
   final String? semanticLabel;
+  final bool isCrossedOut;
 
   @override
   Widget build(BuildContext context) => FittedBox(
@@ -91,7 +93,11 @@ class GridText extends StatelessWidget {
       text,
       maxLines: 1,
       semanticsLabel: semanticLabel,
-      style: AppTextStyles.grid.copyWith(color: color),
+      style: AppTextStyles.grid.copyWith(
+        color: color,
+        decoration: isCrossedOut ? TextDecoration.lineThrough : null,
+        decorationColor: color,
+      ),
     ),
   );
 }

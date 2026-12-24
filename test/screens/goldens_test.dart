@@ -63,6 +63,37 @@ void main() {
     await expectGolden(tester, '21_class_times');
   });
 
+  testWidgets('phase 6 week', (tester) async {
+    var now = DateTime(2026, 3, 24, 9);
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      withDesignWeek: true,
+      clock: () => now,
+    );
+    attendance.skip(attendance.today[2]);
+    now = DateTime(2026, 3, 25, 10, 3);
+    attendance.refresh();
+    // The hours that leave the skips of the design.
+    const hours = {
+      ...{'CN': (32, 40), 'DM': (31, 40), 'ML': (30, 40), 'FLA': (33, 41)},
+      ...{'PE': (30, 40), 'OE': (32, 40), 'IAF': (31, 40), 'CC': (31, 40)},
+      'LIB': (31, 40),
+    };
+    for (final subject in [...attendance.subjects]) {
+      final (attended, held) = hours[subject.code]!;
+      attendance.saveSubject(
+        old: subject,
+        name: subject.name,
+        attended: attended,
+        held: held,
+      );
+    }
+    await run(tester, 100);
+    await tapText(tester, 'Week');
+    await expectGolden(tester, '22_week');
+  });
+
   // These have no design PNG. They keep the approved layouts as they are.
   testWidgets('entering a timetable', (tester) async {
     await startApp(tester, route: AppRoutes.editSubjects, introDone: true);
