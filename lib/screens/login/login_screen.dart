@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 
-import '../../config/feature_flags.dart';
+import '../../config/app_routes.dart';
+import '../../providers/backup_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/dot_tone.dart';
@@ -22,7 +24,54 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool _askedForGoogle = false;
+  static const _usual =
+      'Sign in to back up your timetable and attendance. No account? '
+      'Everything still works on this phone.';
+
+  String _text = _usual;
+  bool _isSigningIn = false;
+
+  Future<void> _signIn() async {
+    final backup = context.read<BackupProvider>();
+    if (_isSigningIn) return;
+    if (!backup.isAvailable) {
+      setState(
+        () => _text =
+            'Backup is coming later. Continue without an account for now. '
+            'Everything works on this phone.',
+      );
+      return;
+    }
+    setState(() {
+      _isSigningIn = true;
+      _text = _usual;
+    });
+    final result = await backup.signIn();
+    if (!mounted) return;
+    setState(() {
+      _isSigningIn = false;
+      _text = switch (result) {
+        SignInResult.noInternet =>
+          'No internet. Continue without an account and sign in later.',
+        SignInResult.failed =>
+          'Google did not let you in. Try again, or continue without an '
+              'account.',
+        _ => _usual,
+      };
+    });
+    final navigator = Navigator.of(context);
+    switch (result) {
+      case SignInResult.done:
+        widget.onDone();
+      case SignInResult.restored:
+        navigator.pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
+      case SignInResult.choosing:
+        navigator.pushNamed(AppRoutes.keepWhich);
+      case SignInResult.cancelled ||
+          SignInResult.noInternet ||
+          SignInResult.failed:
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,27 +87,22 @@ class _LoginScreenState extends State<LoginScreen> {
       contentGap: 27,
       content: Semantics(
         liveRegion: true,
-        child: Text(
-          _askedForGoogle && !FeatureFlags.googleBackup
-              ? 'Backup is coming later. Continue without an account for now. '
-                    'Everything works on this phone.'
-              : 'Sign in to back up your timetable and attendance. No account? '
-                    'Everything still works on this phone.',
-          style: AppTextStyles.bodySmall,
-        ),
+        child: Text(_text, style: AppTextStyles.bodySmall),
       ),
       bottom: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 12),
           AppButton(
-            'Continue with Google',
-            onPressed: () => setState(() => _askedForGoogle = true),
+            _isSigningIn ? 'Signing in' : 'Continue with Google',
+            onPressed: _signIn,
           ),
           const SizedBox(height: 12),
           AppButton.outlined(
             'Continue without account',
-            onPressed: widget.onDone,
+            onPressed: () {
+              if (!_isSigningIn) widget.onDone();
+            },
           ),
           const SizedBox(height: 22),
           const _Terms(),

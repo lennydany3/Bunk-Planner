@@ -179,6 +179,27 @@ class AttendanceDatabase {
         await batch.commit(noResult: true);
       });
 
+  /// Replaces everything, or nothing if one row is refused.
+  Future<void> replaceAll(AttendanceBook book) => _alone((txn) async {
+    final batch = txn.batch()
+      ..delete('subjects')
+      ..delete('periods')
+      ..delete('day_marks');
+    for (final (i, subject) in book.subjects.indexed) {
+      batch.insert('subjects', {..._subjectRow(subject), 'position': i});
+    }
+    await batch.commit(noResult: true);
+    await _write(
+      txn,
+      BookChange(
+        slots: book.slots,
+        periods: book.periods,
+        records: [...book.records.values],
+        marks: book.dayMarks,
+      ),
+    );
+  });
+
   Future<void> apply(BookChange change) => _alone((txn) => _write(txn, change));
 
   /// Reads, decides and writes with nobody else writing in between.

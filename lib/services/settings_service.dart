@@ -11,6 +11,7 @@ class SettingsService {
   static const _personName = 'personName';
   static const _className = 'className';
   static const _semesterEnds = 'semesterEnds';
+  static const _changedAt = 'changedAt';
 
   Future<AppSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -42,6 +43,19 @@ class SettingsService {
       await prefs.remove(_semesterEnds);
     }
     await prefs.setBool(_introDone, settings.introDone);
+  }
+
+  /// When someone last changed the timetable, attendance or settings.
+  Future<DateTime?> lastChange() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final time = prefs.getInt(_changedAt);
+    return time == null ? null : DateTime.fromMillisecondsSinceEpoch(time);
+  }
+
+  Future<void> saveLastChange(DateTime time) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_changedAt, time.millisecondsSinceEpoch);
   }
 
   Future<void> deleteEverything() async {

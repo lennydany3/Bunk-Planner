@@ -10,6 +10,7 @@ import '../screens/edit_details/edit_details_screen.dart';
 import '../screens/edit_subject/edit_subject_screen.dart';
 import '../screens/edit_subjects/edit_subjects_screen.dart';
 import '../screens/fill_week/fill_week_screen.dart';
+import '../screens/keep_which/keep_which_screen.dart';
 import '../screens/login/login_screen.dart';
 import '../screens/new_subject/new_subject_screen.dart';
 import '../screens/profile_more/profile_more_screen.dart';
@@ -41,6 +42,9 @@ abstract final class AppRoutes {
   /// Opened from Profile. The intro has its own copy of this page.
   static const login = '/login';
 
+  /// The phone and the backup have different timetables.
+  static const keepWhich = '/login/keep-which';
+
   // Entering and changing the timetable.
   static const editSubjects = '/edit/subjects';
 
@@ -71,6 +75,7 @@ abstract final class AppRoutes {
     profileMore: (_, _) => const ProfileMoreScreen(),
     login: (context, _) =>
         AppPage(child: LoginScreen(onDone: Navigator.of(context).pop)),
+    keepWhich: (_, _) => const KeepWhichScreen(),
     editSubjects: (_, _) => const EditSubjectsScreen(),
     editSubject: (_, subject) =>
         EditSubjectScreen(subject: subject as Subject?),

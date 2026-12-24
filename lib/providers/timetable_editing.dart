@@ -2,9 +2,7 @@ part of 'attendance_provider.dart';
 
 /// Entering and changing subjects and weekly classes. Past classes always stay
 /// as they were.
-mixin _TimetableEditing on ChangeNotifier, _DaysOffChoice {
-  void refresh();
-
+mixin _TimetableEditing on ChangeNotifier, _DaysOffChoice, _SettingsChanges {
   // Subjects.
 
   int classesPerWeek(Subject subject) =>
@@ -183,6 +181,7 @@ mixin _TimetableEditing on ChangeNotifier, _DaysOffChoice {
         removedRecords.add(id);
       }
     }
+    _timetableVersion++;
     _apply(
       BookChange(
         subjects: subjects,

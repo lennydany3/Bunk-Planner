@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/app_routes.dart';
 import '../../providers/attendance_provider.dart';
+import '../../providers/backup_provider.dart';
 import '../../providers/reminders.dart';
 import '../../theme/dot_tone.dart';
 import '../../widgets/app_page.dart';
@@ -29,6 +30,17 @@ class _HomeShellState extends State<HomeShell> {
   final _picture = GlobalKey();
   late int _index = widget.startTab;
 
+  bool _hasAsked = false;
+
+  /// Another phone saved a different timetable. Asks once, and only if no
+  /// other page is open. Profile, More has it as well.
+  void _askWhichToKeep() {
+    if (_hasAsked || !mounted) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    _hasAsked = true;
+    Navigator.of(context).pushNamed(AppRoutes.keepWhich);
+  }
+
   void _open(int index) {
     setState(() => _index = index);
     if (index == AppRoutes.profileTab) {
@@ -39,6 +51,10 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final attendance = context.watch<AttendanceProvider>();
+    if (!_hasAsked &&
+        context.select((BackupProvider backup) => backup.choice != null)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _askWhichToKeep());
+    }
     final tone = switch (_index) {
       0 => TodayScreen.toneOf(attendance),
       1 => DaysOffScreen.toneOf(attendance),

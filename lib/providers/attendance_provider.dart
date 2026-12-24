@@ -7,11 +7,13 @@ import '../models/class_record.dart';
 import '../models/class_slot.dart';
 import '../models/subject.dart';
 import '../models/timetable_setup.dart';
+import '../models/timetable_copy.dart';
 import '../models/today_class.dart';
 import '../models/week_class.dart';
 import '../services/attendance_database.dart';
 import '../services/settings_service.dart';
 import '../utils/attendance_calculator.dart';
+import '../utils/backup_plan.dart' as backup;
 import '../utils/class_schedule.dart' as schedule;
 import '../utils/dates.dart';
 import '../utils/dot_scene.dart';
@@ -27,6 +29,7 @@ part 'settings_changes.dart';
 part 'timetable_editing.dart';
 part 'today_marks.dart';
 part 'week_look.dart';
+part 'whole_copy.dart';
 
 /// Attendance, days off and settings for every screen.
 ///
@@ -37,23 +40,24 @@ class AttendanceProvider extends ChangeNotifier
         _DaysOffChoice,
         _TimetableEditing,
         _TodayMarks,
-        _WeekLook {
+        _WeekLook,
+        _WholeCopy {
   AttendanceProvider({
     required this._database,
     required this._settingsService,
     this._clock = DateTime.now,
     this._sample,
-    this.signedIn = false,
   });
 
+  @override
   final AttendanceDatabase _database;
   @override
   final SettingsService _settingsService;
+  @override
   final DateTime Function() _clock;
 
   /// Fills an empty app in debug builds.
   final TimetableSetup Function(DateTime now)? _sample;
-  final bool signedIn;
 
   @override
   AttendanceBook _book = AttendanceBook();
@@ -76,6 +80,7 @@ class AttendanceProvider extends ChangeNotifier
 
   Future<void> load() async {
     _settings = await _settingsService.load();
+    _changedAt = await _settingsService.lastChange();
     _book = await _database.load();
     _picked = _savedDays.toSet();
     refresh();
@@ -86,12 +91,15 @@ class AttendanceProvider extends ChangeNotifier
   Future<void> reload() async {
     int version;
     AttendanceBook book;
+    DateTime? changedAt;
     do {
       await _writes;
       version = _version;
       book = await _database.load();
+      changedAt = await _settingsService.lastChange();
     } while (version != _version && !_isDisposed);
     if (_isDisposed) return;
+    _changedAt = changedAt;
     _book = book;
     refresh();
   }
@@ -111,6 +119,7 @@ class AttendanceProvider extends ChangeNotifier
     _apply(
       schedule.catchUp(_book, now: _now, semesterEnds: semesterEnds),
       evenIfEmpty: true,
+      byItself: true,
     );
   }
 
@@ -121,8 +130,13 @@ class AttendanceProvider extends ChangeNotifier
   DateTime get nextChange => schedule.nextChange(_book, _now);
 
   @override
-  void _apply(BookChange change, {bool evenIfEmpty = false}) {
+  void _apply(
+    BookChange change, {
+    bool evenIfEmpty = false,
+    bool byItself = false,
+  }) {
     if (!change.isEmpty) {
+      if (!byItself) _markChanged();
       _book.apply(change);
       _save(() => _database.apply(change));
     }
@@ -146,6 +160,14 @@ class AttendanceProvider extends ChangeNotifier
         ),
       );
     });
+  }
+
+  @override
+  Future<void> _saveOrThrow(Future<void> Function() write) {
+    _version++;
+    final done = _writes.then((_) => write());
+    _writes = done.catchError((_) {});
+    return done;
   }
 
   // Subjects.
@@ -225,6 +247,7 @@ class AttendanceProvider extends ChangeNotifier
   void replaceTimetable(TimetableSetup setup) {
     _book = AttendanceBook(subjects: setup.subjects, slots: setup.slots);
     _picked = {};
+    _timetableVersion++;
     _save(() => _database.saveTimetable(setup.subjects, setup.slots));
     saveDetails(
       personName: setup.personName,
@@ -237,6 +260,7 @@ class AttendanceProvider extends ChangeNotifier
   void deleteEverything() {
     _book = AttendanceBook();
     _settings = const AppSettings();
+    _changedAt = null;
     _picked = {};
     _focusedSlot = null;
     _save(_database.deleteEverything);

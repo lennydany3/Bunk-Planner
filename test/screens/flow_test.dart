@@ -13,7 +13,7 @@ void main() {
   testWidgets('the whole intro, with animations, keeps one picture', (
     tester,
   ) async {
-    await startApp(tester, still: false);
+    await startApp(tester, hasBackup: false, still: false);
     final picture = tester.state(find.byType(DotPicture));
     void samePicture() =>
         expect(tester.state(find.byType(DotPicture)), same(picture));

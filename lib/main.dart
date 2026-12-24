@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,15 +7,20 @@ import 'package:provider/provider.dart';
 
 import 'config/app_constants.dart';
 import 'config/app_routes.dart';
+import 'config/feature_flags.dart';
 import 'config/sample_data.dart';
 import 'providers/attendance_provider.dart';
+import 'providers/backup_provider.dart';
 import 'providers/reminders.dart';
 import 'providers/week_editor.dart';
+import 'services/account_service.dart';
 import 'services/attendance_database.dart';
 import 'services/clip_loader.dart';
+import 'services/cloud_service.dart';
 import 'services/draft_service.dart';
 import 'services/notification_service.dart';
 import 'services/settings_service.dart';
+import 'services/sync_store.dart';
 import 'theme/app_theme.dart';
 import 'utils/dot_scene.dart';
 import 'widgets/keep_current.dart';
@@ -36,18 +43,28 @@ Future<void> main() async {
     attendance: attendance,
     service: NotificationService(),
   )..start();
+  final backup = BackupProvider(
+    attendance: attendance,
+    accounts: AccountService(),
+    cloud: CloudService(),
+    store: SyncStore(),
+    isAvailable: FeatureFlags.googleBackup,
+    onReplaced: editor.discard,
+  );
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: attendance),
         ChangeNotifierProvider.value(value: editor),
         ChangeNotifierProvider.value(value: reminders),
+        ChangeNotifierProvider.value(value: backup),
       ],
       child: BunkPlannerApp(
         initialRoute: attendance.introDone ? AppRoutes.home : AppRoutes.intro,
       ),
     ),
   );
+  unawaited(backup.start());
   // Ready before a page needs them, so pictures change without waiting.
   for (final clip in DotClip.values) {
     await ClipLoader.load(clip);

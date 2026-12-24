@@ -1,6 +1,7 @@
 import 'package:bunk_planner/config/app_routes.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_cloud.dart';
 import 'harness.dart';
 
 /// One picture per design PNG, with the same name. Animations stand still.
@@ -49,7 +50,12 @@ void main() {
   });
 
   testWidgets('profile, more', (tester) async {
-    await startApp(tester, route: AppRoutes.profileMore, signedIn: true);
+    await startApp(
+      tester,
+      route: AppRoutes.profileMore,
+      signedIn: true,
+      clock: () => DateTime(2026, 3, 24, 9, 12),
+    );
     await expectGolden(tester, '16_profile_more');
   });
 
@@ -92,6 +98,18 @@ void main() {
     await run(tester, 100);
     await tapText(tester, 'Week');
     await expectGolden(tester, '22_week');
+  });
+
+  testWidgets('two timetables', (tester) async {
+    await startApp(tester, route: AppRoutes.login, cloud: otherBackup());
+    await tapText(tester, 'Continue with Google');
+    await run(tester, 600);
+    await expectGolden(tester, 'own_keep_which');
+    await tapText(tester, 'Google backup');
+    await expectGolden(tester, 'own_keep_which_picked');
+    await startApp(tester, route: AppRoutes.profileMore, signedIn: true);
+    await tapText(tester, 'Delete data');
+    await expectGolden(tester, 'own_delete_signed_in');
   });
 
   // These have no design PNG. They keep the approved layouts as they are.

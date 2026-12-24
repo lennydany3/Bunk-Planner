@@ -1,9 +1,11 @@
 import 'package:bunk_planner/config/app_routes.dart';
+import 'package:bunk_planner/services/account_service.dart';
 import 'package:bunk_planner/widgets/tap_target.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_cloud.dart';
 import '../support/fakes.dart';
 import 'harness.dart';
 
@@ -30,6 +32,7 @@ void main() {
     testWidgets('intro at $phone', (tester) async {
       await startApp(
         tester,
+        hasBackup: false,
         size: size,
         textScale: scale,
         pixelRatio: ratio,
@@ -116,6 +119,63 @@ void main() {
       check(tester, 'share');
       expectReachable('Send to class group', 'share');
     });
+  }
+
+  for (final (size, scale, ratio, insets) in phones) {
+    testWidgets(
+      'backup at ${size.width.round()} x ${size.height.round()}, text $scale',
+      (tester) async {
+        Future<void> open(
+          String route, {
+          bool signedIn = false,
+          FakeCloud? cloud,
+          FakeAccounts? accounts,
+        }) => startApp(
+          tester,
+          route: route,
+          introDone: true,
+          signedIn: signedIn,
+          cloud: cloud,
+          accounts: accounts,
+          size: size,
+          textScale: scale,
+          pixelRatio: ratio,
+          insets: insets,
+        );
+
+        for (final problem in [const AccountOffline(), StateError('test')]) {
+          await open(
+            AppRoutes.login,
+            accounts: FakeAccounts()..problem = problem,
+          );
+          await tapText(tester, 'Continue with Google');
+          if (problem is StateError) tester.takeException();
+          checkPage(tester, size, 'login, $problem');
+        }
+
+        await open(AppRoutes.login, cloud: otherBackup());
+        await tapText(tester, 'Continue with Google');
+        await run(tester, 600);
+        checkPage(tester, size, 'keep which');
+        for (final (choice, button) in [
+          ('Google backup', 'Keep the backup'),
+          ('This phone', 'Keep this phone'),
+        ]) {
+          await tester.ensureVisible(find.text(choice));
+          await tapText(tester, choice);
+          checkPage(tester, size, 'keep which, $choice');
+          expect(find.text(button).hitTestable(), findsOneWidget);
+        }
+
+        await open(AppRoutes.profileMore, signedIn: true);
+        checkPage(tester, size, 'more, signed in');
+        await tapText(tester, 'Delete data');
+        checkPage(tester, size, 'more, deleting');
+        for (final text in ['Phone and account', 'This phone']) {
+          expect(find.text(text).hitTestable(), findsOneWidget);
+        }
+      },
+    );
   }
 
   for (final (size, scale, ratio, insets) in phones) {

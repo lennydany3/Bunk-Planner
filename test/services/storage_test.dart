@@ -266,6 +266,56 @@ void main() {
     expect(again.records['r2']!.status, ClassStatus.onDuty);
   });
 
+  test('replacing everything works fully or not at all', () async {
+    useSystemSqlite();
+    final database = AttendanceDatabase();
+    await database.saveTimetable(setup.subjects, setup.slots);
+    await database.apply(
+      BookChange(
+        periods: designPeriods,
+        marks: {DateTime.utc(2026, 3, 26): DayMark.holiday},
+      ),
+    );
+    final before = await database.load();
+    const maths = Subject(id: 7, name: 'Maths', code: 'M');
+    final record = ClassRecord(
+      id: 'added/1',
+      subjectId: 7,
+      date: DateTime.utc(2026, 3, 24),
+      hours: 1,
+      status: ClassStatus.onDuty,
+    );
+    // The last row is refused: a second subject with the same name.
+    await expectLater(
+      database.replaceAll(
+        AttendanceBook(
+          subjects: const [
+            maths,
+            Subject(id: 8, name: 'maths'),
+          ],
+          records: {record.id: record},
+        ),
+      ),
+      throwsA(isA<DatabaseException>()),
+    );
+    var now = await database.load();
+    expect(now.subjects.length, before.subjects.length);
+    expect(now.slots.length, before.slots.length);
+    expect(now.periods, before.periods);
+    expect(now.dayMarks, before.dayMarks);
+
+    await database.replaceAll(
+      AttendanceBook(subjects: const [maths], records: {record.id: record}),
+    );
+    now = await database.load();
+    expect(now.subjects.single.name, 'Maths');
+    expect(now.slots, isEmpty);
+    expect(now.periods, isEmpty);
+    expect(now.dayMarks, isEmpty);
+    expect(now.records.values.single.status, ClassStatus.onDuty);
+    await database.close();
+  });
+
   test('periods, codes and hours come back', () async {
     useSystemSqlite();
     final database = AttendanceDatabase();

@@ -54,6 +54,7 @@ Future<({int subjectId, String title, String text})?> answerQuestion(
     ),
   );
   ({int subjectId, String title, String text})? low;
+  var isMarked = false;
   try {
     await database.change((book) {
       final mark = markClass(
@@ -63,6 +64,7 @@ Future<({int subjectId, String title, String text})?> answerQuestion(
         semesterEnds: semesterEnds,
       );
       if (mark == null) return const BookChange();
+      isMarked = true;
 
       // The warning needs the totals that the app would show.
       AttendanceResult resultFor(Subject subject) {
@@ -90,5 +92,6 @@ Future<({int subjectId, String title, String text})?> answerQuestion(
   } finally {
     await database.close();
   }
+  if (isMarked) await settings.saveLastChange(now);
   return low;
 }

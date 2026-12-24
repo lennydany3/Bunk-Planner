@@ -4,7 +4,9 @@ import 'package:bunk_planner/config/app_routes.dart';
 import 'package:bunk_planner/config/sample_data.dart';
 import 'package:bunk_planner/main.dart';
 import 'package:bunk_planner/models/app_settings.dart';
+import 'package:bunk_planner/models/sync_state.dart';
 import 'package:bunk_planner/providers/attendance_provider.dart';
+import 'package:bunk_planner/providers/backup_provider.dart';
 import 'package:bunk_planner/providers/reminders.dart';
 import 'package:bunk_planner/providers/week_editor.dart';
 import 'package:bunk_planner/services/clip_loader.dart';
@@ -16,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../support/design_week.dart';
+import '../support/fake_cloud.dart';
 import '../support/fakes.dart';
 
 /// The Tuesday of the design, before the first class. The semester ends 30 Apr.
@@ -39,6 +42,9 @@ Future<AttendanceProvider> startApp(
   bool withDesignWeek = false,
   DateTime Function()? clock,
   FakeNotifications? notifications,
+  FakeAccounts? accounts,
+  FakeCloud? cloud,
+  bool hasBackup = true,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -93,7 +99,6 @@ Future<AttendanceProvider> startApp(
             ),
     ),
     clock: clock ?? () => designDay,
-    signedIn: signedIn,
   );
   await attendance.load();
   addTearDown(attendance.dispose);
@@ -105,6 +110,18 @@ Future<AttendanceProvider> startApp(
     service: notifications ?? FakeNotifications(),
   )..start();
   addTearDown(reminders.dispose);
+  final backup = BackupProvider(
+    attendance: attendance,
+    accounts: accounts ?? FakeAccounts(uid: signedIn ? 'ann' : null),
+    cloud: cloud ?? FakeCloud(),
+    store: FakeStore(SyncState(isSignedIn: signedIn)),
+    isAvailable: hasBackup,
+    onReplaced: editor.discard,
+    clock: clock ?? () => designDay,
+  );
+  addTearDown(backup.dispose);
+  await backup.start();
+  await backup.done;
   await tester.pumpWidget(
     RepaintBoundary(
       key: _page,
@@ -113,6 +130,7 @@ Future<AttendanceProvider> startApp(
           ChangeNotifierProvider.value(value: attendance),
           ChangeNotifierProvider.value(value: editor),
           ChangeNotifierProvider.value(value: reminders),
+          ChangeNotifierProvider.value(value: backup),
         ],
         child: BunkPlannerApp(initialRoute: route),
       ),

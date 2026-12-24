@@ -4,8 +4,20 @@ part of 'attendance_provider.dart';
 mixin _SettingsChanges on ChangeNotifier {
   abstract AppSettings _settings;
   SettingsService get _settingsService;
+  DateTime Function() get _clock;
   void _save(Future<void> Function() write);
   void refresh();
+
+  DateTime? _changedAt;
+
+  /// Goes up with every new version of the weekly timetable.
+  int _timetableVersion = 0;
+
+  /// Someone changed something, so it is not only time that passed.
+  void _markChanged() {
+    final now = _changedAt = _clock();
+    _save(() => _settingsService.saveLastChange(now));
+  }
 
   int get minimum => _settings.minimum;
   bool get askAfterClass => _settings.askAfterClass;
@@ -58,6 +70,7 @@ mixin _SettingsChanges on ChangeNotifier {
 
   void _change(AppSettings settings) {
     _settings = settings;
+    _markChanged();
     _save(() => _settingsService.save(settings));
     notifyListeners();
   }

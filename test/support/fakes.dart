@@ -87,6 +87,15 @@ class FakeDatabase implements AttendanceDatabase {
       );
 
   @override
+  Future<void> replaceAll(AttendanceBook book) async => _book = AttendanceBook(
+    subjects: book.subjects,
+    slots: book.slots,
+    periods: book.periods,
+    records: {...book.records},
+    dayMarks: {...book.dayMarks},
+  );
+
+  @override
   Future<void> apply(BookChange change) async => _book.apply(change);
 
   @override
@@ -114,6 +123,17 @@ class FakeSettings implements SettingsService {
   @override
   Future<void> save(AppSettings settings) async => _settings = settings;
 
+  DateTime? changedAt;
+
   @override
-  Future<void> deleteEverything() async => _settings = const AppSettings();
+  Future<DateTime?> lastChange() async => changedAt;
+
+  @override
+  Future<void> saveLastChange(DateTime time) async => changedAt = time;
+
+  @override
+  Future<void> deleteEverything() async {
+    _settings = const AppSettings();
+    changedAt = null;
+  }
 }

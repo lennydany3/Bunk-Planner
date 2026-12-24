@@ -5,9 +5,11 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/attendance_provider.dart';
+import '../providers/backup_provider.dart';
 
 /// Refreshes the attendance when a class ends and at midnight, and reads it
-/// again when the app comes back to the screen.
+/// again when the app comes back to the screen. Also tells the backup when the
+/// app comes and goes.
 class KeepCurrent extends StatefulWidget {
   const KeepCurrent({super.key, required this.child});
 
@@ -28,7 +30,12 @@ class _KeepCurrentState extends State<KeepCurrent> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _attendance.reload);
+    final backup = context.read<BackupProvider>();
+    _lifecycle = AppLifecycleListener(
+      onResume: _attendance.reload,
+      onShow: backup.appShown,
+      onHide: backup.appHidden,
+    );
     _attendance.addListener(_schedule);
     _schedule();
   }
