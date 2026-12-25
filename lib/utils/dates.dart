@@ -27,18 +27,18 @@ const _weekdays = [
 ];
 
 const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
+  'January',
+  'February',
+  'March',
+  'April',
   'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 /// 1 is Monday.
@@ -52,9 +52,10 @@ String weekdayName(DateTime date) => nameOfWeekday(date.weekday);
 String shortWeekdayName(DateTime date) => weekdayName(date).substring(0, 3);
 
 /// For example `30 Apr`.
-String dayAndMonth(DateTime date) => '${date.day} ${_months[date.month - 1]}';
+String dayAndMonth(DateTime date) =>
+    '${date.day} ${_months[date.month - 1].substring(0, 3)}';
 
-/// For example `Apr 2027`.
+/// For example `April 2027`.
 String monthAndYear(DateTime date) => '${_months[date.month - 1]} ${date.year}';
 
 /// The same day in another month, or its last day if that is earlier.

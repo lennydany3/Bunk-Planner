@@ -163,6 +163,8 @@ void main() {
     await expectGolden(tester, 'own_new_subject');
     await startApp(tester, route: AppRoutes.editDetails);
     await expectGolden(tester, 'own_edit_details');
+    await tapText(tester, 'Semester ends');
+    await expectGolden(tester, 'own_semester_end');
   });
 
   testWidgets('empty states', (tester) async {

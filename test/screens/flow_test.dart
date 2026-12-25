@@ -1,5 +1,6 @@
 import 'package:bunk_planner/config/app_routes.dart';
 import 'package:bunk_planner/widgets/dot_picture.dart';
+import 'package:bunk_planner/widgets/stepper_row.dart';
 import 'package:bunk_planner/widgets/text_row.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -290,12 +291,10 @@ void main() {
 
     await tapText(tester, 'Continue');
     await type(tester, 'Name', 'Asha');
-    expect(find.text('not set'), findsNWidgets(2));
-    await tester.tap(find.bySemanticsLabel('Last month, more'));
-    await run(tester, 60);
-    sees('Jul 2026');
-    await tester.tap(find.bySemanticsLabel('Last day, less'));
-    await run(tester, 60);
+    sees('not set');
+    await tapText(tester, 'Semester ends');
+    sees('July 2026');
+    await tapText(tester, '30');
     sees('Thu 30 Jul');
     await tapText(tester, 'Done');
 
@@ -309,19 +308,57 @@ void main() {
   });
 
   testWidgets('holding a stepper keeps it going', (tester) async {
-    await startApp(tester, route: AppRoutes.editDetails);
-    sees('Thu 30 Apr');
-    final hold = await tester.startGesture(
-      tester.getCenter(find.bySemanticsLabel('Last day, more')),
-    );
-    await run(tester, 1500);
+    await startApp(tester, route: AppRoutes.classTimes);
+    final more = find.bySemanticsLabel(RegExp(', more\$')).first;
+    final row = find.ancestor(of: more, matching: find.byType(StepperRow));
+    String value() => tester.widget<StepperRow>(row).value;
+    final start = value();
+    final hold = await tester.startGesture(tester.getCenter(more));
+    await run(tester, 700);
+    final during = value();
+    expect(during, isNot(start));
+    await run(tester, 200);
+    expect(value(), isNot(during));
     await hold.up();
     await run(tester, 60);
-    expect(find.text('Thu 30 Apr'), findsNothing);
-    expect(find.text('May 2026'), findsOneWidget);
-    final value = find.textContaining('May').evaluate().length;
+    final end = value();
     await run(tester, 500);
-    expect(find.textContaining('May').evaluate().length, value);
+    expect(value(), end);
+  });
+
+  testWidgets('picking the last day of the semester', (tester) async {
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      introDone: true,
+    );
+    Future<void> open() async {
+      await tapText(tester, 'Profile');
+      await tapText(tester, 'More');
+      await tapText(tester, 'Semester ends');
+      await tapText(tester, 'Semester ends');
+    }
+
+    await open();
+    sees('Thu 30 Apr');
+    sees('April 2026');
+    await tester.tap(find.bySemanticsLabel('Month after'));
+    await run(tester, 60);
+    sees('May 2026');
+    sees('Thu 30 Apr'); // Looking around changes nothing.
+    await tester.tap(find.bySemanticsLabel('Friday 15 May 2026'));
+    await run(tester, 60);
+    sees('Fri 15 May');
+    expect(find.text('May 2026'), findsNothing); // Closed again.
+    await tapText(tester, 'Save');
+    expect(attendance.semesterEnds, DateTime.utc(2026, 5, 15));
+
+    await tapText(tester, 'Semester ends');
+    await tapText(tester, 'Semester ends');
+    await tapText(tester, 'Not sure yet');
+    sees('not set');
+    await tapText(tester, 'Save');
+    expect(attendance.semesterEnds, null);
   });
 
   testWidgets('editing and removing from Profile', (tester) async {

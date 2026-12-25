@@ -19,6 +19,7 @@ void main() {
     expect(clockTime(12 * 60), '12:00');
     expect(clockTime(13 * 60), '1:00');
     expect(dayAndMonth(DateTime.utc(2026, 4, 30)), '30 Apr');
+    expect(monthAndYear(DateTime.utc(2026, 9, 30)), 'September 2026');
     expect(nameOfWeekday(DateTime.sunday), 'Sunday');
   });
 }

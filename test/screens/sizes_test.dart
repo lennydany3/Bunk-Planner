@@ -285,6 +285,15 @@ void main() {
         await show('Save');
         await show('+ New');
         await show('Add');
+        await open(AppRoutes.editDetails);
+        checkPage(tester, size, 'details');
+        await show('Semester ends');
+        for (final text in ['April 2026', '30', 'Not sure yet']) {
+          await tester.ensureVisible(find.text(text));
+          await run(tester, 40);
+          expect(find.text(text).hitTestable(), findsOneWidget, reason: text);
+        }
+        checkPage(tester, size, 'calendar');
       },
     );
 
@@ -352,7 +361,7 @@ void checkPage(WidgetTester tester, Size size, String page) {
     final reason = '$page: $label at $area';
     expect(area.left, greaterThanOrEqualTo(0), reason: reason);
     expect(area.right, lessThanOrEqualTo(size.width), reason: reason);
-    expect(area.width, greaterThanOrEqualTo(44), reason: reason);
-    expect(area.height, greaterThanOrEqualTo(44), reason: reason);
+    expect(box.size.width, greaterThanOrEqualTo(44), reason: reason);
+    expect(box.size.height, greaterThanOrEqualTo(44), reason: reason);
   }
 }
