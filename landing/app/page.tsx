@@ -3,6 +3,7 @@ import { DaysOff } from '@/components/days_off';
 import { DotStage } from '@/components/dot_stage';
 import { Hero } from '@/components/hero';
 import { MotionToggle } from '@/components/motion_toggle';
+import { LegalLinks } from '@/components/legal_links';
 import { PageNav } from '@/components/page_nav';
 import { Screens } from '@/components/screens';
 import { faq } from '@/lib/faq';
@@ -120,6 +121,7 @@ export default function Page() {
       <footer>
         <p>Yellow, skip. Blue, go.</p>
         <MotionToggle />
+        <LegalLinks />
         <a href={sourceUrl}>GitHub</a>
       </footer>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />

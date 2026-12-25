@@ -20,6 +20,7 @@ import 'services/attendance_database.dart';
 import 'services/clip_loader.dart';
 import 'services/cloud_service.dart';
 import 'services/draft_service.dart';
+import 'services/link_service.dart';
 import 'services/notification_service.dart';
 import 'services/photo_service.dart';
 import 'services/reader_service.dart';
@@ -76,6 +77,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: reminders),
         ChangeNotifierProvider.value(value: backup),
         ChangeNotifierProvider.value(value: photos),
+        Provider(create: (_) => LinkService()),
         Provider(
           create: (_) =>
               TimetableSharing(attendance: attendance, service: ShareService()),

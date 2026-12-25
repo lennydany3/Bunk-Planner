@@ -14,6 +14,14 @@ abstract final class AppConstants {
     defaultValue: 'https://bunk.ascendry-apps.workers.dev',
   );
 
+  /// The landing page in `landing/`, which also has the legal pages.
+  static const landingUrl = String.fromEnvironment(
+    'LANDING_URL',
+    defaultValue: 'https://bunk-app.ascendry-apps.workers.dev',
+  );
+  static const termsUrl = '$landingUrl/terms';
+  static const privacyUrl = '$landingUrl/privacy';
+
   /// The Worker in `worker/` that reads timetable photos. Not a secret: it
   /// only answers people who are signed in.
   static const readerUrl = String.fromEnvironment(

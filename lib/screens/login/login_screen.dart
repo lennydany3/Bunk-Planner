@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/app_routes.dart';
 import '../../providers/backup_provider.dart';
-import '../../theme/app_colors.dart';
+import '../../services/link_service.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/dot_tone.dart';
 import '../../utils/dot_scene.dart';
@@ -11,6 +11,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/dot_picture.dart';
 import '../../widgets/headline.dart';
 import '../../widgets/page_frame.dart';
+import 'widgets/terms_text.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onDone, this.pictureKey})
@@ -99,6 +100,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _open(String url) async {
+    final worked = await context.read<LinkService>().open(url);
+    if (worked || !mounted) return;
+    setState(() => _text = 'That page did not open. It is at $url');
+  }
+
   @override
   Widget build(BuildContext context) {
     return PageFrame(
@@ -130,37 +137,11 @@ class _LoginScreenState extends State<LoginScreen> {
               if (!_isSigningIn) widget.onWithout();
             },
           ),
-          const SizedBox(height: 22),
-          const _Terms(),
-          const SizedBox(height: 32),
+          const SizedBox(height: 22 - TermsText.reach),
+          TermsText(onOpen: _open),
+          const SizedBox(height: 32 - TermsText.reach),
         ],
       ),
-    );
-  }
-}
-
-/// The links open nothing until the pages exist.
-class _Terms extends StatelessWidget {
-  const _Terms();
-
-  @override
-  Widget build(BuildContext context) {
-    const link = TextStyle(
-      color: AppColors.white,
-      decoration: TextDecoration.underline,
-      decorationColor: AppColors.white,
-    );
-    return Text.rich(
-      const TextSpan(
-        text: 'By continuing you agree to the ',
-        children: [
-          TextSpan(text: 'Terms', style: link),
-          TextSpan(text: ' and '),
-          TextSpan(text: 'Privacy Policy', style: link),
-          TextSpan(text: '. We never ask for your college portal password.'),
-        ],
-      ),
-      style: AppTextStyles.terms.copyWith(color: AppColors.greyText),
     );
   }
 }

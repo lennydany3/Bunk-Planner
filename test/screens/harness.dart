@@ -12,6 +12,7 @@ import 'package:bunk_planner/providers/reminders.dart';
 import 'package:bunk_planner/providers/timetable_sharing.dart';
 import 'package:bunk_planner/providers/week_editor.dart';
 import 'package:bunk_planner/services/clip_loader.dart';
+import 'package:bunk_planner/services/link_service.dart';
 import 'package:bunk_planner/utils/dot_scene.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +22,7 @@ import 'package:provider/provider.dart';
 
 import '../support/design_week.dart';
 import '../support/fake_cloud.dart';
+import '../support/fake_links.dart';
 import '../support/fake_photos.dart';
 import '../support/fakes.dart';
 import '../support/fake_share.dart';
@@ -52,6 +54,7 @@ Future<AttendanceProvider> startApp(
   FakePhotos? photos,
   FakeReader? reader,
   FakeShare? share,
+  FakeLinks? links,
 }) async {
   tester.view
     ..devicePixelRatio = pixelRatio
@@ -149,6 +152,7 @@ Future<AttendanceProvider> startApp(
           ChangeNotifierProvider.value(value: reminders),
           ChangeNotifierProvider.value(value: backup),
           ChangeNotifierProvider.value(value: photoReader),
+          Provider<LinkService>.value(value: links ?? FakeLinks()),
           Provider.value(
             value: TimetableSharing(
               attendance: attendance,
