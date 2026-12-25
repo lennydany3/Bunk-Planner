@@ -79,7 +79,8 @@ export function dotStage(canvas: HTMLCanvasElement, host: HTMLElement, first: Vi
     const w = host.clientWidth;
     if (!w) return;
     ratio = devicePixelRatio || 1;
-    const size = Math.max(1, Math.round(Math.max(1.5, w / 480) * ratio)); // whole device pixels keep the dots even
+    const cell = 'grid' in wanted ? Math.max(1, w / 760) : Math.max(1.5, w / 480); // the grid is a low strip
+    const size = Math.max(1, Math.round(cell * ratio)); // whole device pixels keep the dots even
     W = Math.ceil((w * ratio) / size);
     if ('grid' in wanted) H = Math.ceil(wanted.grid[2] / Math.floor(W / TILE)) * TILE;
     else H = Math.ceil((host.clientHeight * ratio) / size);

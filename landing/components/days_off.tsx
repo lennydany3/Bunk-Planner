@@ -46,11 +46,13 @@ export function DaysOff() {
             {subjects.length ? `Uses ${subjects.map((s) => `${s.missed} ${s.name}`).join(', ')}` : 'A sample week, at 75%'}
           </p>
         </div>
-        {smaller && (
-          <button type="button" className="button main" onClick={() => setPicked(smaller)}>
-            Take {dayNames(smaller)} only
-          </button>
-        )}
+        <div className="smaller">
+          {smaller && (
+            <button type="button" className="button main" onClick={() => setPicked(smaller)}>
+              Take {dayNames(smaller)} only
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

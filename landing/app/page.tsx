@@ -1,18 +1,12 @@
-import Image from 'next/image';
 import { Calculator } from '@/components/calculator';
 import { DaysOff } from '@/components/days_off';
 import { DotStage } from '@/components/dot_stage';
 import { Hero } from '@/components/hero';
 import { MotionToggle } from '@/components/motion_toggle';
+import { PageNav } from '@/components/page_nav';
+import { Screens } from '@/components/screens';
 import { faq } from '@/lib/faq';
 import { description, downloadUrl, siteUrl, sourceUrl } from '@/lib/site';
-
-const screens = [
-  { src: '/screens/week.webp', name: 'See the whole week', text: 'Every class in yellow or blue, and how many you could skip.', alt: 'Bunk week view: a timetable grid with classes marked can skip or go' },
-  { src: '/screens/subjects.webp', name: 'Know every subject', text: 'Skips left in each one. Labs count for as many hours as they run.', alt: 'Bunk subjects list with skips left in each subject' },
-  { src: '/screens/share.webp', name: 'Set up the whole class', text: 'One person adds the timetable. It opens for everyone who scans the code.', alt: 'Bunk share screen with a QR code that holds the timetable' },
-  { src: '/screens/profile.webp', name: 'Watch the semester', text: 'One square for every hour. It asks after class and warns you early.', alt: 'Bunk profile: 179 hours in, 44 missed, with one square for each class hour' },
-];
 
 const promises = [
   ['Works with no internet', 'In the basement lab too.'],
@@ -53,12 +47,7 @@ export default function Page() {
           <img src="/icon-192.png" width={44} height={44} alt="" />
           Bunk
         </a>
-        <nav aria-label="Page">
-          <a href="#calculator">Calculator</a>
-          <a href="#days-off">Days off</a>
-          <a href="#questions">Questions</a>
-          <a href="#get" className="button main">Get Bunk</a>
-        </nav>
+        <PageNav />
       </header>
 
       <main id="main">
@@ -78,29 +67,16 @@ export default function Page() {
         <Calculator />
         <DaysOff />
 
-        <section className="screens">
-          <h2>Add your classes once. <span>Bunk does the counting.</span></h2>
-          <ul tabIndex={0} aria-label="App screens">
-            {screens.map((s) => (
-              <li key={s.src}>
-                <Image src={s.src} width={780} height={1688} alt={s.alt} loading="lazy" />
-                <h3>{s.name}</h3>
-                <p>{s.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Screens />
 
         <section className="yours">
+          <h2>Your attendance <span>stays on your phone.</span></h2>
           <DotStage view={{ grid: [179, 223, 320], on: true }} className="semester" label="A sample semester: one square for each class hour, 179 attended and 44 missed" />
-          <div className="yours-copy">
-            <h2>Your attendance <span>stays on your phone.</span></h2>
-            <ul>
-              {promises.map(([a, b]) => (
-                <li key={a}><h3>{a}</h3><p>{b}</p></li>
-              ))}
-            </ul>
-          </div>
+          <ul>
+            {promises.map(([a, b]) => (
+              <li key={a}><h3>{a}</h3><p>{b}</p></li>
+            ))}
+          </ul>
         </section>
 
         <section className="questions" id="questions">
@@ -116,24 +92,28 @@ export default function Page() {
         </section>
 
         <section className="get" id="get">
-          <DotStage view={{ text: 'Bunk', on: true }} className="wordmark" />
-          <div>
+          <div className="get-copy">
             {downloadUrl ? (
               <>
                 <h2>Next class in ten minutes? <span>That&apos;s enough time.</span></h2>
-                <a className="button main" href={downloadUrl}>Get Bunk for Android</a>
+                <div>
+                  <a className="button main" href={downloadUrl}>Get Bunk for Android</a>
+                </div>
               </>
             ) : (
               <>
                 <h2>Coming to Android. <span>Almost ready.</span></h2>
-                <p>Bunk isn&apos;t in the store yet. Until then, the calculator is all yours and the code is open to read.</p>
-                <p className="actions">
-                  <a className="button main" href="#calculator">Use the calculator</a>
-                  <a className="button second" href={sourceUrl}>See it on GitHub</a>
-                </p>
+                <div>
+                  <p>Bunk isn&apos;t in the store yet. Until then, the calculator is all yours and the code is open to read.</p>
+                  <p className="actions">
+                    <a className="button main" href="#calculator">Use the calculator</a>
+                    <a className="button second" href={sourceUrl}>See it on GitHub</a>
+                  </p>
+                </div>
               </>
             )}
           </div>
+          <DotStage view={{ text: 'Bunk', on: true }} className="wordmark" />
         </section>
       </main>
 
