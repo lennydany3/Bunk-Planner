@@ -3,7 +3,7 @@
 What changed in Bunk, newest first, in words a tester understands.
 "Next build" becomes the version number when a build goes to testers.
 
-## Next build
+## 1.2.0 (build 5)
 
 ### Added
 - **Percentages on Today:** a small line under the answer shows your attendance now and what it becomes if you skip, for example "79.6% now, 78.0% if you skip." (Tester feedback)
