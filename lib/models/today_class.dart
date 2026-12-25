@@ -33,6 +33,10 @@ class TodayClass {
   /// Over, and the user said they went.
   bool get isWent => isOver && status == ClassStatus.attended && isAnswered;
 
+  /// Still to come and not marked, so it can be skipped.
+  bool get canBeSkipped =>
+      !isOver && (status == null || status == ClassStatus.attended);
+
   bool get isSkipped => status == ClassStatus.skipped;
   bool get isCancelled => status == ClassStatus.cancelled;
   bool get isOnDuty => status == ClassStatus.onDuty;

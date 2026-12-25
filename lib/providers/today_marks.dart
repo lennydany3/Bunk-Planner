@@ -66,6 +66,15 @@ mixin _TodayMarks on ChangeNotifier, _DaysOffChoice {
     except: c.status == ClassStatus.attended ? c.recordId : null,
   );
 
+  /// What skipping this class would lead to. Null if it is over or marked.
+  AttendanceResult? resultAfterSkip(TodayClass c) => c.canBeSkipped
+      ? calculateAfterSkip(
+          resultForClass(c),
+          hours: c.slot.hours,
+          minimum: _settings.minimum,
+        )
+      : null;
+
   void skip(TodayClass c) => mark(c, ClassStatus.skipped);
 
   /// Takes back the answer for a class. One that ended counts as attended by

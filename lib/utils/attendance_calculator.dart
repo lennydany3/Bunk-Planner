@@ -104,6 +104,18 @@ AttendanceResult calculateAttendance({
   );
 }
 
+/// What is left of [before] once a class of [hours] is skipped.
+AttendanceResult calculateAfterSkip(
+  AttendanceResult before, {
+  required int hours,
+  required int minimum,
+}) => calculateAttendance(
+  attended: before.attended,
+  held: before.held + hours,
+  minimum: minimum,
+  hoursPerClass: hours,
+);
+
 /// Works out what happens if the days in [picked] are taken off.
 ///
 /// Both lists hold the hours of each class, by subject. [restOfToday] is what

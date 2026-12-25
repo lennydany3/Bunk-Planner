@@ -5,6 +5,9 @@ What changed in Bunk, newest first, in words a tester understands.
 
 ## Next build
 
+### Added
+- **Percentages on Today:** a small line under the answer shows your attendance now and what it becomes if you skip, for example "79.6% now, 78.0% if you skip." (Tester feedback)
+
 ### Changed
 - **Timetable grid:** each class time now shows when it ends, below when it starts. A lab over two periods ends at the lower time. (Tester feedback)
 - **Days off:** if your days off put more than one subject below your minimum, all of them are now listed, not only the lowest. (Tester feedback)
@@ -14,6 +17,7 @@ What changed in Bunk, newest first, in words a tester understands.
 - **Hours attended and hours held:** typing now replaces the number that is there. Before, typing 86 could give 860. (Tester feedback)
 
 ### Please test
+- Tap each class on Today and check its percentage. Skip one and see that it lands on the number it promised.
 - Edit a subject, tap "Hours attended" and type a number. Do the same for "Hours held".
 - Upload a timetable photo with a lab and check the end times.
 - Pick several days off until it says no, and check the list of subjects.

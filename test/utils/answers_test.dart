@@ -28,6 +28,17 @@ void main() {
     expect(below([dm]), isEmpty);
   });
 
+  test('the percentage now and after a skip', () {
+    AttendanceResult of(int attended, int held) =>
+        calculateAttendance(attended: attended, held: held, minimum: 75);
+    expect(
+      attendanceLine(of(39, 49), of(39, 50)),
+      '79.6% now, 78.0% if you skip.',
+    );
+    expect(attendanceLine(of(39, 49), null), '79.6% now.');
+    expect(attendanceLine(of(0, 0), of(0, 1)), isEmpty);
+  });
+
   test('a class that cannot be skipped says attend', () {
     final result = calculateAttendance(attended: 15, held: 20, minimum: 75);
     expect(todayStatus(result, null), 'attend');

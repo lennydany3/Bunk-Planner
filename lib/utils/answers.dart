@@ -98,6 +98,15 @@ Answer wentAnswer(String subject, AttendanceResult result) {
 
 String _skipsLeft(int n) => n == 1 ? '1 skip left.' : '$n skips left.';
 
+/// "79.6% now, 78.0% if you skip." or "79.6% now." Empty before the first
+/// class that counts.
+String attendanceLine(AttendanceResult now, AttendanceResult? afterSkip) {
+  if (now.held == 0) return '';
+  return afterSkip == null
+      ? '${now.percentLabel} now.'
+      : '${now.percentLabel} now, ${afterSkip.percentLabel} if you skip.';
+}
+
 /// The status in the class list on Today.
 String todayClassStatus(TodayClass c, AttendanceResult result) {
   if (c.isWent) return 'went';

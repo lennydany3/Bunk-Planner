@@ -151,6 +151,32 @@ void main() {
     sees('attend the next 7.');
   });
 
+  testWidgets('today says what a skip does to the percentage', (tester) async {
+    var now = designDay;
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      clock: () => now,
+    );
+    sees('79.6% now, 78.0% if you skip.');
+    await tapText(tester, 'OS');
+    sees('72.9% now, 71.4% if you skip.');
+    await tapText(tester, 'ML Lab'); // Two hours.
+    sees('83.3% now, 78.9% if you skip.');
+    await tapText(tester, 'DBMS');
+    await slide(tester, 'Slide to skip');
+    sees('78.0% now.'); // As promised.
+    await tapText(tester, 'Undo');
+    sees('79.6% now, 78.0% if you skip.');
+
+    // Over: it counts as attended until the answer, 40 of 50.
+    now = DateTime(2026, 3, 24, 11, 30);
+    attendance.refresh();
+    await run(tester, 100);
+    await tapText(tester, 'DBMS');
+    sees('80.0% now.');
+  });
+
   testWidgets('days off', (tester) async {
     await startApp(tester, route: AppRoutes.home);
     final picture = tester.state(find.byType(DotPicture).hitTestable());

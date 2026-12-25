@@ -35,6 +35,30 @@ void main() {
     }
   });
 
+  group('after a skip', () {
+    // attended, held, hours of the class, percent, safe
+    const rows = [
+      (39, 49, 1, '78.0%', true),
+      (31, 40, 1, '75.6%', true),
+      (30, 39, 1, '75.0%', true), // Exactly on the minimum.
+      (35, 48, 1, '71.4%', false),
+      (30, 36, 2, '78.9%', true), // A lab costs both of its hours.
+      (0, 0, 1, '0.0%', false),
+    ];
+    for (final (a, t, hours, percent, safe) in rows) {
+      test('$a of $t, $hours h', () {
+        final after = calculateAfterSkip(
+          calculateAttendance(attended: a, held: t, minimum: 75),
+          hours: hours,
+          minimum: 75,
+        );
+        expect((after.attended, after.held), (a, t + hours));
+        expect(after.percentLabel, percent);
+        expect(after.isSafe, safe);
+      });
+    }
+  });
+
   test('no classes yet shows no percentage and no skips', () {
     final result = calculateAttendance(attended: 0, held: 0, minimum: 75);
     expect(result.percentLabel, '-');

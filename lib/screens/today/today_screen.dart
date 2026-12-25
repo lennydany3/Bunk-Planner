@@ -19,6 +19,7 @@ import '../../widgets/line_row.dart';
 import '../../widgets/page_frame.dart';
 import '../../widgets/slide_bar.dart';
 import '../../widgets/text_action.dart';
+import 'widgets/attendance_line.dart';
 import 'widgets/mark_actions.dart';
 import 'widgets/went_buttons.dart';
 
@@ -140,7 +141,16 @@ class _TodayScreenState extends State<TodayScreen> {
         style: AppTextStyles.label.copyWith(color: AppColors.greyText),
       ),
       topRight: openWeek,
-      headline: Headline(answer.line1, answer.line2),
+      headline: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Headline(answer.line1, answer.line2),
+          AttendanceLine(
+            now: attendance.resultFor(focus.subject),
+            afterSkip: attendance.resultAfterSkip(focus),
+          ),
+        ],
+      ),
       picture: isOpen
           ? DotPicture(
               key: pictureKey,
