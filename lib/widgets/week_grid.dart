@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../models/period.dart';
 import '../models/subject.dart';
 import '../models/week_class.dart';
 import '../theme/app_colors.dart';
@@ -207,11 +208,8 @@ class _WeekGridState extends State<WeekGrid> {
                     left: 0,
                     top: tops[row] + 1,
                     width: GridSize.timeColumn - 2,
-                    child: GridText(
-                      clockTime(period.startMinute),
-                      color: AppColors.greyText,
-                      alignment: Alignment.centerLeft,
-                    ),
+                    height: GridSize.row - WeekGridCell.gap - 1,
+                    child: _PeriodTimes(period),
                   ),
                 for (var day = 1; day <= draft.dayCount; day++)
                   for (var row = 0; row < draft.periods.length; row++)
@@ -271,4 +269,32 @@ class _WeekGridState extends State<WeekGrid> {
             '${clockTime(draft.periods[last].endMinute)}',
         item == null ? 'empty' : widget.subjectOf(item.subjectId).code,
       ].join(', ');
+}
+
+/// When a period starts, and below it when it ends.
+class _PeriodTimes extends StatelessWidget {
+  const _PeriodTimes(this.period);
+
+  final Period period;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = clockTime(period.startMinute);
+    final end = clockTime(period.endMinute);
+    return Semantics(
+      label: '$start to $end',
+      excludeSemantics: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topLeft,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GridText(start, color: AppColors.greyText),
+            GridText(end, color: AppColors.greyHeadline),
+          ],
+        ),
+      ),
+    );
+  }
 }

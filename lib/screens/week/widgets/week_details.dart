@@ -87,7 +87,7 @@ class WeekLegend extends StatelessWidget {
           children: [
             _LegendItem('can skip', fill: AppColors.yellow),
             SizedBox(width: 28),
-            _LegendItem('go', fill: AppColors.blue),
+            _LegendItem('attend', fill: AppColors.blue),
             SizedBox(width: 20),
             _LegendItem('over'),
           ],

@@ -171,6 +171,7 @@ void main() {
     await tapText(tester, 'Friday');
     sees('Not Wed to Fri,');
     sees('Maths hits 71.1%.');
+    sees('Below 75%: Maths, OS');
     await tapText(tester, 'Thursday');
     await tapText(tester, 'Friday');
     sees('Not Wed,');
@@ -646,6 +647,40 @@ void main() {
     sees('Done, 15 classes');
     await tapText(tester, '< Back'); // Nothing changed, nothing to ask.
     sees('What do you take?');
+  });
+
+  testWidgets('typing replaces the hours that are there', (tester) async {
+    await startApp(tester, route: AppRoutes.editSubjects, introDone: true);
+    await tapText(tester, 'DBMS');
+    for (final row in ['Hours attended', 'Hours held']) {
+      final field = find.descendant(
+        of: find.ancestor(of: find.text(row), matching: find.byType(TextRow)),
+        matching: find.byType(EditableText),
+      );
+      final controller = tester.widget<EditableText>(field).controller;
+      void allSelected() => expect(
+        controller.selection.textInside(controller.text),
+        controller.text,
+      );
+      final number = tester.getRect(field);
+      await tester.tapAt(number.centerRight - const Offset(8, 0));
+      await run(tester, 400);
+      expect(controller.text, isNotEmpty);
+      allSelected();
+
+      // A 0 stays selected, wherever and however often it is tapped.
+      await type(tester, row, '0');
+      for (final left in [14.0, 2.0]) {
+        await tester.tapAt(number.centerRight - Offset(left, 0));
+        await run(tester, 400);
+        allSelected();
+      }
+      // Tapping the name of the row works too.
+      FocusManager.instance.primaryFocus!.unfocus();
+      await run(tester, 60);
+      await tapText(tester, row);
+      allSelected();
+    }
   });
 
   testWidgets('clearing marked classes needs a yes', (tester) async {

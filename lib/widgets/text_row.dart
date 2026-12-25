@@ -34,6 +34,27 @@ class _TextRowState extends State<TextRow> {
   final _focus = FocusNode();
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.isNumber) _focus.addListener(_focusChanged);
+  }
+
+  /// Typing replaces the number that is there.
+  void _focusChanged() {
+    if (_focus.hasFocus) _selectAll();
+  }
+
+  /// A 0 is never added to, also when it is tapped again.
+  void _tapped() {
+    if (widget.isNumber && widget.controller.text == '0') _selectAll();
+  }
+
+  void _selectAll() => widget.controller.selection = TextSelection(
+    baseOffset: 0,
+    extentOffset: widget.controller.text.length,
+  );
+
+  @override
   void dispose() {
     _focus.dispose();
     super.dispose();
@@ -63,6 +84,7 @@ class _TextRowState extends State<TextRow> {
                 child: TextField(
                   controller: widget.controller,
                   focusNode: _focus,
+                  onTap: _tapped,
                   textAlign: TextAlign.right,
                   style: AppTextStyles.row.copyWith(color: AppColors.white),
                   cursorColor: AppColors.white,

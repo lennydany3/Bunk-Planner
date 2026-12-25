@@ -3,6 +3,21 @@
 What changed in Bunk, newest first, in words a tester understands.
 "Next build" becomes the version number when a build goes to testers.
 
+## Next build
+
+### Changed
+- **Timetable grid:** each class time now shows when it ends, below when it starts. A lab over two periods ends at the lower time. (Tester feedback)
+- **Days off:** if your days off put more than one subject below your minimum, all of them are now listed, not only the lowest. (Tester feedback)
+- Today and Week now say "attend" instead of "go" for a class you can't skip. (Tester feedback)
+
+### Fixed
+- **Hours attended and hours held:** typing now replaces the number that is there. Before, typing 86 could give 860. (Tester feedback)
+
+### Please test
+- Edit a subject, tap "Hours attended" and type a number. Do the same for "Hours held".
+- Upload a timetable photo with a lab and check the end times.
+- Pick several days off until it says no, and check the list of subjects.
+
 ## 1.1.0 (build 4)
 
 ### Added

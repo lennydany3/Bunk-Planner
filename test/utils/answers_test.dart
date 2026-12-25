@@ -12,6 +12,27 @@ void main() {
     expect(joinDays(days, {0, 2, 4}), 'Mon, Wed and Fri');
   });
 
+  test('days off name every subject below the minimum, lowest first', () {
+    DaysOffSubject subject(String name, int attended) => DaysOffSubject(
+      name: name,
+      classesMissed: 1,
+      result: calculateAttendance(attended: attended, held: 20, minimum: 75),
+    );
+    String below(List<DaysOffSubject> subjects) =>
+        daysOffBelow(DaysOffResult(DaysOffOutcome.belowMinimum, subjects), 75);
+    final cc = subject('CC', 12), pe = subject('PE', 14);
+    // Exactly on the minimum is safe.
+    final dm = subject('DM', 15);
+    expect(below([cc, pe, dm]), 'Below 75%: CC, PE');
+    expect(below([cc, dm]), isEmpty); // The headline says it.
+    expect(below([dm]), isEmpty);
+  });
+
+  test('a class that cannot be skipped says attend', () {
+    final result = calculateAttendance(attended: 15, held: 20, minimum: 75);
+    expect(todayStatus(result, null), 'attend');
+  });
+
   test('one skip left is singular, and the picture is from before', () {
     // Two skips before this one, so the road stays.
     final result = calculateAttendance(attended: 40, held: 52, minimum: 75);

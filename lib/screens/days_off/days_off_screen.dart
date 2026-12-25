@@ -46,6 +46,7 @@ class DaysOffScreen extends StatelessWidget {
     final picked = attendance.pickedDays;
     final result = attendance.daysOff;
     final answer = daysOffAnswer(result, shortNames, picked);
+    final below = daysOffBelow(result, attendance.minimum);
     final cost = daysOffCost(result);
 
     return PageFrame(
@@ -82,9 +83,17 @@ class DaysOffScreen extends StatelessWidget {
               selected: picked.contains(i),
               onTap: () => attendance.toggleDay(i),
             ),
+          if (below.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Text(
+                below,
+                style: AppTextStyles.note.copyWith(color: AppColors.white),
+              ),
+            ),
           if (cost.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 8),
+              padding: EdgeInsets.only(top: below.isEmpty ? 16 : 4, bottom: 8),
               child: Text(
                 cost,
                 style: AppTextStyles.note.copyWith(color: AppColors.greyNote),

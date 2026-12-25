@@ -42,6 +42,8 @@ void main() {
     await expectGolden(tester, '10_days_off_safe');
     await tapText(tester, 'Friday');
     await expectGolden(tester, '11_days_off_too_many');
+    await tapText(tester, 'Wednesday');
+    await expectGolden(tester, 'own_days_off_below');
     await tapText(tester, 'Subjects');
     await expectGolden(tester, '12_subjects');
     await tapText(tester, 'Profile');

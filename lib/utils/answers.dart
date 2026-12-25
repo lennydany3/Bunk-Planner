@@ -111,7 +111,7 @@ String todayStatus(AttendanceResult result, ClassStatus? status) {
   if (status == ClassStatus.cancelled) return 'cancelled';
   if (status == ClassStatus.onDuty) return 'on duty';
   return switch (result.skipsLeft) {
-    0 => 'go',
+    0 => 'attend',
     1 => 'last one',
     final n => '$n left',
   };
@@ -183,6 +183,16 @@ String joinDays(List<String> days, Set<int> picked) {
   if (order.length > 2 && inARow) return '${names.first} to ${names.last}';
   final start = names.sublist(0, names.length - 1).join(', ');
   return '$start and ${names.last}';
+}
+
+/// "Below 75%: CC, PE, DM", lowest first. Empty for a single subject, which
+/// the headline already names.
+String daysOffBelow(DaysOffResult result, int minimum) {
+  final below = [
+    for (final s in result.subjects)
+      if (!s.result.isSafe) s.name,
+  ];
+  return below.length < 2 ? '' : 'Below $minimum%: ${below.join(', ')}';
 }
 
 /// "Uses 1 Maths, 1 DBMS", or empty.
