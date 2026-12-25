@@ -57,3 +57,8 @@ worker/node_modules/
 
 # The keys of the admin website.
 /admin.json
+
+# The landing page.
+landing/node_modules/
+landing/.next/
+landing/out/

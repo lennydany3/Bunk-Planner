@@ -1,0 +1,10 @@
+{
+	// The landing page. Only files. It has its own name on purpose: "bunk" keeps
+	// serving the timetable links that people have already shared.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "bunk-app",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"preview_urls": false,
+	"assets": { "directory": "../landing/out", "not_found_handling": "404-page" }
+}

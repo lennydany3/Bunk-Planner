@@ -223,6 +223,24 @@ To make the app share links to your own copy, add `--dart-define=SITE_URL=https:
 </details>
 
 <details>
+<summary><b>The landing page</b></summary>
+<br>
+
+A small [Next.js](https://nextjs.org) site in [`landing/`](landing), exported as plain files. It needs its own address, because the one above serves shared timetables.
+
+```sh
+cd landing
+npm install
+npm run dev       # look at it
+npm test          # its attendance maths
+npm run deploy    # build and publish
+```
+
+`NEXT_PUBLIC_SITE_URL` sets its address, for search engines. `NEXT_PUBLIC_DOWNLOAD_URL` turns "Coming to Android" into a download button.
+
+</details>
+
+<details>
 <summary><b>The admin website</b></summary>
 <br>
 
