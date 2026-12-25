@@ -3,7 +3,7 @@
 What changed in Bunk, newest first, in words a tester understands.
 "Next build" becomes the version number when a build goes to testers.
 
-## Next build
+## 1.0.1 (build 2)
 
 ### Changed
 - **Semester end date:** "Last month" and "Last day" are now one row, "Semester ends". Tap it and pick the day from a calendar, instead of pressing - and +. (Tester feedback)
