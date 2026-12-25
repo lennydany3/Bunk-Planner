@@ -3,7 +3,7 @@
 What changed in Bunk, newest first, in words a tester understands.
 "Next build" becomes the version number when a build goes to testers.
 
-## Next build
+## 1.1.0 (build 4)
 
 ### Added
 - **Did you go?** When a class is over, Today now asks, with two buttons: "Went" and "Skipped". Pick one, then slide to save it. "Undo" takes the answer back. (Tester feedback)
@@ -18,6 +18,7 @@ What changed in Bunk, newest first, in words a tester understands.
 ### Please test
 - After a class ends, answer on Today and check that its notification goes away.
 - Press "Went" on a notification, open Bunk, and check that Today says "went".
+- Close Bunk fully and open it again. The logo should show right away, without a black screen or a jump.
 - Go through the intro on a fresh install, tap "Allow notifications", and check that both switches in Profile are on.
 
 ## 1.0.2 (build 3)
