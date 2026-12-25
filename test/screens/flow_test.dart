@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bunk_planner/config/app_routes.dart';
 import 'package:bunk_planner/config/feature_flags.dart';
 import 'package:bunk_planner/widgets/dot_picture.dart';
@@ -26,6 +28,10 @@ void main() {
     await slide(tester, 'Slide to continue');
     sees('Going home?');
     await slide(tester, 'Slide to start');
+    sees('Want a nudge?');
+    samePicture();
+    await tapText(tester, 'Not now');
+    await run(tester, 400);
     sees('Save your skips,');
     samePicture();
     await tapText(tester, 'Continue with Google');
@@ -46,7 +52,7 @@ void main() {
     for (final (from, to, label) in [
       ('Can you skip it?', 'Skipped too much?', 'Slide to continue'),
       ('Skipped too much?', 'Going home?', 'Slide to continue'),
-      ('Going home?', 'Save your skips,', 'Slide to start'),
+      ('Going home?', 'Want a nudge?', 'Slide to start'),
     ]) {
       await tester.drag(find.bySemanticsLabel(label), const Offset(400, 0));
       for (var i = 0; i < 100 && find.text(to).evaluate().isEmpty; i++) {
@@ -67,10 +73,61 @@ void main() {
   testWidgets('skip intro, then the back button', (tester) async {
     await startApp(tester);
     await tapText(tester, 'Skip intro');
+    sees('Want a nudge?');
+    await tapText(tester, 'Not now');
     sees('Save your skips,');
     await tester.binding.handlePopRoute();
     await run(tester, 100);
+    sees('Want a nudge?');
+    await tester.binding.handlePopRoute();
+    await run(tester, 100);
     sees('Going home?');
+  });
+
+  for (final (button, answer, timesAsked) in [
+    ('Allow notifications', true, 1),
+    ('Allow notifications', false, 1),
+    ('Not now', true, 0),
+  ]) {
+    testWidgets('$button in the intro, Android says $answer', (tester) async {
+      final notifications = FakeNotifications(isOn: false, answer: answer);
+      final attendance = await startApp(
+        tester,
+        empty: true,
+        notifications: notifications,
+      );
+      await tapText(tester, 'Skip intro');
+      expect(notifications.timesAsked, 0); // Only after a tap.
+      await tapText(tester, button);
+      sees('Save your skips,');
+      expect(notifications.timesAsked, timesAsked);
+      final isOn = timesAsked == 1 && answer;
+      expect(attendance.askAfterClass, isOn);
+      expect(attendance.warnWhenLow, isOn);
+    });
+  }
+
+  testWidgets('tapping on while Android asks goes one page further', (
+    tester,
+  ) async {
+    final answered = Completer<void>();
+    final notifications = FakeNotifications(isOn: false)
+      ..wait = answered.future;
+    final attendance = await startApp(
+      tester,
+      empty: true,
+      notifications: notifications,
+    );
+    await tapText(tester, 'Skip intro');
+    await tapText(tester, 'Allow notifications');
+    await tapText(tester, 'Allow notifications');
+    await tapText(tester, 'Not now');
+    sees('Want a nudge?');
+    answered.complete();
+    await run(tester, 200);
+    sees('Save your skips,');
+    expect(notifications.timesAsked, 1);
+    expect(attendance.askAfterClass, true);
   });
 
   testWidgets('skip and undo on Today', (tester) async {
@@ -218,6 +275,7 @@ void main() {
   testWidgets('typing in a timetable from the intro to Today', (tester) async {
     final attendance = await startApp(tester, empty: true);
     await tapText(tester, 'Skip intro');
+    await tapText(tester, 'Allow notifications');
     await tapText(tester, 'Continue without account');
     await tapText(tester, 'Continue');
     await tapText(tester, 'Type it in myself');
@@ -305,6 +363,7 @@ void main() {
     sees('last one');
     expect(attendance.introDone, true);
     expect(attendance.personName, 'Asha');
+    expect(attendance.askAfterClass, true); // Kept through the setup.
     expect(attendance.semesterEnds, DateTime.utc(2026, 7, 30));
   });
 

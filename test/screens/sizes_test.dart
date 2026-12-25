@@ -49,6 +49,9 @@ void main() {
       await slide(tester, 'Slide to continue');
       check(tester, 'onboarding 3');
       await slide(tester, 'Slide to start');
+      check(tester, 'notifications');
+      expectReachable('Allow notifications', 'notifications');
+      await tapText(tester, 'Not now');
       check(tester, 'login');
       expect(
         find.textContaining('Sign in to back up').hitTestable(),

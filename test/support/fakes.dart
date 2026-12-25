@@ -28,6 +28,9 @@ class FakeNotifications implements NotificationService {
   bool isOn;
   bool answer;
   int timesAsked = 0;
+
+  /// Until the question of Android is answered. Null for at once.
+  Future<void>? wait;
   List<Question> planned = [];
   void Function(String recordId)? onOpen;
   bool Function(String recordId)? isAsked;
@@ -42,6 +45,7 @@ class FakeNotifications implements NotificationService {
   @override
   Future<bool> askPermission() async {
     timesAsked++;
+    await wait;
     return isOn = answer;
   }
 

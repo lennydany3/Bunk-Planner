@@ -5,11 +5,12 @@ import '../../config/feature_flags.dart';
 import '../../widgets/app_page.dart';
 import '../../widgets/page_glitch.dart';
 import '../add_timetable/add_timetable_screen.dart';
+import '../allow_notifications/allow_notifications_screen.dart';
 import '../login/login_screen.dart';
 import '../minimum_attendance/minimum_attendance_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 
-enum _Page { intro1, intro2, intro3, login, minimum, timetable }
+enum _Page { intro1, intro2, intro3, notifications, login, minimum, timetable }
 
 /// Everything before the tabs. One picture stays alive through all of it, so
 /// each page breaks up into the next, text and picture together.
@@ -142,6 +143,10 @@ class _IntroPage extends StatelessWidget {
       pictureKey: pictureKey,
       onNext: onNext,
       onSkipIntro: onSkipIntro,
+    ),
+    _Page.notifications => AllowNotificationsScreen(
+      pictureKey: pictureKey,
+      onDone: onNext,
     ),
     _Page.login => LoginScreen(pictureKey: pictureKey, onDone: onNext),
     _Page.minimum => MinimumAttendanceScreen(

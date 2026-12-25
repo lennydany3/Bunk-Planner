@@ -90,6 +90,14 @@ class Reminders extends ChangeNotifier {
   Future<void> toggleWarnWhenLow() =>
       _toggle(isOn: _attendance.warnWhenLow, set: _attendance.setWarnWhenLow);
 
+  /// For the intro. Both stay off if Android does not allow notifications.
+  Future<void> turnOnBoth() async {
+    if (!await _mayNotify()) return;
+    _attendance
+      ..setAskAfterClass(true)
+      ..setWarnWhenLow(true);
+  }
+
   Future<void> _toggle({
     required bool isOn,
     required void Function(bool) set,

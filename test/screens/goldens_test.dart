@@ -17,6 +17,8 @@ void main() {
     await slide(tester, 'Slide to continue');
     await expectGolden(tester, '03_onboarding_3');
     await slide(tester, 'Slide to start');
+    await expectGolden(tester, 'own_allow_notifications');
+    await tapText(tester, 'Not now');
     await expectGolden(tester, '04_login');
     await tapText(tester, 'Continue without account');
     await expectGolden(tester, '05_minimum_attendance');
