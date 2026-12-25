@@ -15,6 +15,7 @@ import 'providers/photo_reader.dart';
 import 'providers/reminders.dart';
 import 'providers/timetable_sharing.dart';
 import 'providers/week_editor.dart';
+import 'screens/splash/splash_screen.dart';
 import 'services/account_service.dart';
 import 'services/attendance_database.dart';
 import 'services/clip_loader.dart';
@@ -85,6 +86,7 @@ Future<void> main() async {
       ],
       child: BunkPlannerApp(
         initialRoute: attendance.introDone ? AppRoutes.home : AppRoutes.intro,
+        showSplash: true,
       ),
     ),
   );
@@ -96,9 +98,16 @@ Future<void> main() async {
 }
 
 class BunkPlannerApp extends StatefulWidget {
-  const BunkPlannerApp({super.key, this.initialRoute = AppRoutes.initial});
+  const BunkPlannerApp({
+    super.key,
+    this.initialRoute = AppRoutes.initial,
+    this.showSplash = false,
+  });
 
   final String initialRoute;
+
+  /// Whether the logo plays first.
+  final bool showSplash;
 
   @override
   State<BunkPlannerApp> createState() => _BunkPlannerAppState();
@@ -119,6 +128,9 @@ class _BunkPlannerAppState extends State<BunkPlannerApp> {
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.data,
+            builder: widget.showSplash
+                ? (_, child) => SplashScreen(child: child!)
+                : null,
             initialRoute: widget.initialRoute,
             onGenerateRoute: AppRoutes.onGenerateRoute,
             onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,

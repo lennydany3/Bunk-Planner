@@ -46,6 +46,7 @@ Future<AttendanceProvider> startApp(
   bool empty = false,
   bool introDone = false,
   bool withDesignWeek = false,
+  bool showSplash = false,
   DateTime Function()? clock,
   FakeNotifications? notifications,
   FakeAccounts? accounts,
@@ -160,7 +161,7 @@ Future<AttendanceProvider> startApp(
             ),
           ),
         ],
-        child: BunkPlannerApp(initialRoute: route),
+        child: BunkPlannerApp(initialRoute: route, showSplash: showSplash),
       ),
     ),
   );

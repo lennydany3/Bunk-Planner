@@ -9,6 +9,7 @@ What changed in Bunk, newest first, in words a tester understands.
 - **Did you go?** When a class is over, Today now asks, with two buttons: "Went" and "Skipped". Pick one, then slide to save it. "Undo" takes the answer back. (Tester feedback)
 - If you don't answer, the class still counts as went. The list says "went?" until you answer, then "went".
 - **Notifications:** the intro now has a page that asks to allow them. If you allow them, "Ask after class" and "Warn when low" both turn on. "Not now" is fine too, and you can change it later in Profile.
+- **Opening Bunk:** the logo now shows right away and comes to life, instead of a black screen.
 
 ### Fixed
 - A class that was over still said "go" on Today, as if nothing had been counted. (Tester feedback)
