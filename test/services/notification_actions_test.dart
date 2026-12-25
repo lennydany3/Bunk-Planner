@@ -95,6 +95,8 @@ void main() {
     expect(await press(ClassStatus.attended), null);
     await app.reload();
     expect(total(), (21, 25));
+    // The app knows it was answered, and does not ask again.
+    expect(app.today.single.isWent, true);
     expect(await press(ClassStatus.cancelled), null);
     await app.reload();
     expect(total(), (20, 24));

@@ -86,6 +86,8 @@ Map<String, Object?> packBackup(TimetableCopy copy) {
           'l': ?r.slotId,
           'a': ?r.startMinute,
           'b': ?r.endMinute,
+          // Left out if not, like in backups from before this existed.
+          if (r.isAnswered) 'y': true,
         },
     ],
     'day': [
@@ -211,6 +213,7 @@ TimetableCopy _unpack(Map<String, Object?> data) {
       slotId: row['l'] as int?,
       startMinute: row['a'] as int?,
       endMinute: row['b'] as int?,
+      isAnswered: row['y'] as bool? ?? false,
     );
   }
 

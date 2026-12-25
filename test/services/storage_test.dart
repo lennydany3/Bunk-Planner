@@ -10,6 +10,7 @@ import 'package:bunk_planner/services/database_migrations.dart';
 import 'package:bunk_planner/services/draft_service.dart';
 import 'package:bunk_planner/services/settings_service.dart';
 import 'package:bunk_planner/utils/class_schedule.dart';
+import 'package:bunk_planner/utils/dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
@@ -223,16 +224,28 @@ void main() {
           startMinute: start,
           endMinute: start == null ? null : start + 50,
         );
-    await old.apply(
-      BookChange(
-        records: [
-          record(1, ClassStatus.attended, slot: 1, start: 600),
-          record(2, ClassStatus.skipped),
-          record(3, ClassStatus.cancelled, slot: 2),
-        ],
-      ),
-    );
     await old.close();
+    // Written like version 2 did, without the columns that came later.
+    final db = await openDatabase(
+      '${await getDatabasesPath()}/${old.fileName}',
+    );
+    for (final r in [
+      record(1, ClassStatus.attended, slot: 1, start: 600),
+      record(2, ClassStatus.skipped),
+      record(3, ClassStatus.cancelled, slot: 2),
+    ]) {
+      await db.insert('records', {
+        'id': r.id,
+        'subject_id': r.subjectId,
+        'date': dateKey(r.date),
+        'slot_id': r.slotId,
+        'hours': r.hours,
+        'status': r.status.name,
+        'start_minute': r.startMinute,
+        'end_minute': r.endMinute,
+      });
+    }
+    await db.close();
 
     final database = AttendanceDatabase();
     List<Object?> fields(ClassRecord r) => [
@@ -260,6 +273,11 @@ void main() {
         ...[3, ClassStatus.cancelled, null, null],
       ],
     ]);
+    // Nobody was asked back then.
+    expect(
+      (await database.load()).records.values.any((r) => r.isAnswered),
+      false,
+    );
     await database.apply(BookChange(records: [record(2, ClassStatus.onDuty)]));
     await database.close();
     final again = await AttendanceDatabase().load();

@@ -1,4 +1,5 @@
 import '../models/class_record.dart';
+import '../models/today_class.dart';
 import 'attendance_calculator.dart';
 import 'dot_scene.dart';
 import 'week_view.dart';
@@ -68,9 +69,43 @@ Answer onDutyAnswer(String subject) => (
   canSkip: true,
 );
 
+/// The question about a class that is over. [isCounted] is false if it ended
+/// before it was added. The picture stays as it was before the class.
+Answer askAnswer(
+  String subject,
+  AttendanceResult result, {
+  required bool isCounted,
+}) {
+  final before = todayAnswer(subject, result, skipped: false);
+  return (
+    line1: 'Did you go to $subject?',
+    line2: isCounted ? 'Counted as went.' : 'Not counted yet.',
+    clip: before.clip,
+    canSkip: before.canSkip,
+  );
+}
+
+/// The answer for a class the user went to.
+Answer wentAnswer(String subject, AttendanceResult result) {
+  final before = todayAnswer(subject, result, skipped: false);
+  return (
+    line1: 'Went to $subject,',
+    line2: "it's counted.",
+    clip: before.clip,
+    canSkip: before.canSkip,
+  );
+}
+
 String _skipsLeft(int n) => n == 1 ? '1 skip left.' : '$n skips left.';
 
 /// The status in the class list on Today.
+String todayClassStatus(TodayClass c, AttendanceResult result) {
+  if (c.isWent) return 'went';
+  if (c.isAsking) return c.status == null ? 'not counted' : 'went?';
+  return todayStatus(result, c.status);
+}
+
+/// The status of a class that is still to come, or was marked.
 String todayStatus(AttendanceResult result, ClassStatus? status) {
   if (status == ClassStatus.skipped) return 'skipped';
   if (status == ClassStatus.cancelled) return 'cancelled';

@@ -107,6 +107,14 @@ const databaseMigrations = <List<String>>[
     'DROP TABLE records',
     'ALTER TABLE new_records RENAME TO records',
   ],
+
+  // Version 4: whether the user answered, or the class was only filled in.
+  [
+    '''
+    ALTER TABLE records ADD COLUMN answered INTEGER NOT NULL DEFAULT 0
+      CHECK (answered IN (0, 1))
+    ''',
+  ],
 ];
 
 /// What SQL cannot do, by version. Runs right after the statements above.

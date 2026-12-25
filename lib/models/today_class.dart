@@ -9,6 +9,8 @@ class TodayClass {
     required this.subject,
     required this.recordId,
     required this.status,
+    required this.isOver,
+    required this.isAnswered,
   });
 
   final ClassSlot slot;
@@ -17,6 +19,19 @@ class TodayClass {
 
   /// Null until it counts.
   final ClassStatus? status;
+
+  final bool isOver;
+
+  /// Whether the user said so. If not, it was only filled in.
+  final bool isAnswered;
+
+  /// Over, and nobody said yet whether they went.
+  bool get isAsking =>
+      isOver &&
+      (status == null || status == ClassStatus.attended && !isAnswered);
+
+  /// Over, and the user said they went.
+  bool get isWent => isOver && status == ClassStatus.attended && isAnswered;
 
   bool get isSkipped => status == ClassStatus.skipped;
   bool get isCancelled => status == ClassStatus.cancelled;

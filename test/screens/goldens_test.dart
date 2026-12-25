@@ -167,6 +167,22 @@ void main() {
     await expectGolden(tester, 'own_semester_end');
   });
 
+  testWidgets('classes that are over', (tester) async {
+    await startApp(
+      tester,
+      route: AppRoutes.home,
+      withDesignWeek: true,
+      clock: () => DateTime(2026, 3, 24, 18),
+    );
+    await expectGolden(tester, 'own_did_you_go');
+    await tapText(tester, 'Went');
+    await expectGolden(tester, 'own_went_picked');
+    await slide(tester, 'Slide to mark went');
+    await expectGolden(tester, 'own_went');
+    await tapText(tester, 'Wearable Technology');
+    await expectGolden(tester, 'own_not_counted');
+  });
+
   testWidgets('empty states', (tester) async {
     await startApp(tester, route: AppRoutes.home, empty: true);
     await expectGolden(tester, 'own_no_subjects');

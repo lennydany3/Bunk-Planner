@@ -32,20 +32,25 @@ bool _isTracked(ClassSlot slot, DateTime date) =>
 bool isHeld(ClassSlot slot, DateTime date, DateTime now) =>
     _isTracked(slot, date) && !momentOn(date, slot.endMinute).isAfter(now);
 
-ClassRecord recordFor(ClassSlot slot, DateTime date, ClassStatus status) =>
-    ClassRecord(
-      id: slotRecordId(date, slot.id),
-      subjectId: slot.subjectId,
-      date: date,
-      hours: slot.hours,
-      status: status,
-      slotId: slot.id,
-      startMinute: slot.startMinute,
-      endMinute: slot.endMinute,
-    );
+ClassRecord recordFor(
+  ClassSlot slot,
+  DateTime date,
+  ClassStatus status, {
+  bool isAnswered = false,
+}) => ClassRecord(
+  id: slotRecordId(date, slot.id),
+  subjectId: slot.subjectId,
+  date: date,
+  hours: slot.hours,
+  status: status,
+  slotId: slot.id,
+  startMinute: slot.startMinute,
+  endMinute: slot.endMinute,
+  isAnswered: isAnswered,
+);
 
-/// Marks one class by its record id, for the app and for the buttons on a
-/// notification. Null if the class does not take place any more.
+/// The user's answer for one class by its record id, for the app and for the
+/// buttons on a notification. Null if the class does not take place any more.
 BookChange? markClass(
   AttendanceBook book,
   String recordId,
@@ -54,7 +59,9 @@ BookChange? markClass(
 }) {
   final found = classOf(book, recordId, semesterEnds: semesterEnds);
   if (found == null) return null;
-  return BookChange(records: [recordFor(found.slot, found.date, status)]);
+  return BookChange(
+    records: [recordFor(found.slot, found.date, status, isAnswered: true)],
+  );
 }
 
 /// The weekly class and day of a record id. Null if there is none.

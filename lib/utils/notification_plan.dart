@@ -59,10 +59,11 @@ bool isStillAsked(
   DateTime? semesterEnds,
 }) {
   final found = classOf(book, recordId, semesterEnds: semesterEnds);
-  final status = book.records[recordId]?.status;
+  final record = book.records[recordId];
   return found != null &&
       !momentOn(found.date, found.slot.endMinute).isAfter(now) &&
-      (status == null || status == ClassStatus.attended);
+      (record == null ||
+          record.status == ClassStatus.attended && !record.isAnswered);
 }
 
 /// Title and text for a subject that a skip took from [before] to [after].

@@ -122,6 +122,7 @@ class AttendanceDatabase {
             endMinute: row['end_minute'] as int?,
             hours: row['hours']! as int,
             status: ClassStatus.values.byName(row['status']! as String),
+            isAnswered: row['answered'] == 1,
           ),
       },
       dayMarks: {
@@ -161,6 +162,7 @@ class AttendanceDatabase {
     'status': record.status.name,
     'start_minute': record.startMinute,
     'end_minute': record.endMinute,
+    'answered': record.isAnswered ? 1 : 0,
   };
 
   /// Replaces all subjects and weekly classes. Records and periods go with

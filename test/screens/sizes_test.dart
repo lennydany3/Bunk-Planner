@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bunk_planner/config/app_routes.dart';
+import 'package:bunk_planner/config/sample_data.dart';
 import 'package:bunk_planner/models/reader_problem.dart';
 import 'package:bunk_planner/services/account_service.dart';
 import 'package:bunk_planner/widgets/tap_target.dart';
@@ -67,6 +68,38 @@ void main() {
       await tapText(tester, 'Upload timetable photo');
       check(tester, 'timetable, photos off');
       expectReachable('Type it in myself', 'timetable, photos off');
+    });
+
+    testWidgets('a class that is over at $phone', (tester) async {
+      final attendance = await startApp(
+        tester,
+        route: AppRoutes.home,
+        clock: () => DateTime(2026, 3, 24, 18),
+        size: size,
+        textScale: scale,
+        pixelRatio: ratio,
+        insets: insets,
+      );
+      check(tester, 'did you go');
+      expectReachable('Went', 'did you go');
+      expectReachable('Skipped', 'did you go');
+      await tapText(tester, 'Skipped');
+      check(tester, 'skipped picked');
+      await tester.ensureVisible(find.text('Went'));
+      await tapText(tester, 'Went');
+      check(tester, 'went picked');
+      await slide(tester, 'Slide to mark went');
+      check(tester, 'went');
+      expectReachable('Undo', 'went');
+      // Added at 12:30, when DBMS was over.
+      attendance.replaceTimetable(
+        sampleTimetable(DateTime(2026, 3, 24, 12, 30)),
+      );
+      await run(tester, 100);
+      await tester.ensureVisible(find.text('DBMS'));
+      await tapText(tester, 'DBMS');
+      expect(find.text('Not counted yet.'), findsOneWidget);
+      check(tester, 'not counted');
     });
 
     testWidgets('tabs at $phone', (tester) async {

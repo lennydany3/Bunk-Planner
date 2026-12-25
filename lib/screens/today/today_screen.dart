@@ -20,6 +20,7 @@ import '../../widgets/page_frame.dart';
 import '../../widgets/slide_bar.dart';
 import '../../widgets/text_action.dart';
 import 'widgets/mark_actions.dart';
+import 'widgets/went_buttons.dart';
 
 class TodayScreen extends StatefulWidget {
   const TodayScreen({super.key, required this.isOpen, this.pictureKey});
@@ -36,16 +37,17 @@ class TodayScreen extends StatefulWidget {
     return _answer(attendance, focus).canSkip ? DotTone.skip : DotTone.go;
   }
 
-  static Answer _answer(AttendanceProvider attendance, TodayClass c) =>
-      c.isCancelled
-      ? cancelledAnswer(c.subject.shortName)
-      : c.isOnDuty
-      ? onDutyAnswer(c.subject.shortName)
-      : todayAnswer(
-          c.subject.shortName,
-          attendance.resultForClass(c),
-          skipped: c.isSkipped,
-        );
+  static Answer _answer(AttendanceProvider attendance, TodayClass c) {
+    final name = c.subject.shortName;
+    if (c.isCancelled) return cancelledAnswer(name);
+    if (c.isOnDuty) return onDutyAnswer(name);
+    final result = attendance.resultForClass(c);
+    if (c.isWent) return wentAnswer(name, result);
+    if (c.isAsking) {
+      return askAnswer(name, result, isCounted: c.status != null);
+    }
+    return todayAnswer(name, result, skipped: c.isSkipped);
+  }
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
@@ -63,6 +65,11 @@ class _TodayScreenState extends State<TodayScreen> {
     if (!widget.isOpen) _picked = null;
   }
 
+  void _pick(TodayClass focus, MarkChoice? choice) => setState(() {
+    _picked = choice;
+    _pickedFor = focus.recordId;
+  });
+
   void _slid(
     AttendanceProvider attendance,
     TodayClass focus,
@@ -70,8 +77,10 @@ class _TodayScreenState extends State<TodayScreen> {
   ) {
     setState(() => _picked = null);
     switch (picked) {
-      case null:
+      case null || MarkChoice.skipped:
         attendance.skip(focus);
+      case MarkChoice.went:
+        attendance.mark(focus, ClassStatus.attended);
       case MarkChoice.cancelled:
         attendance.mark(focus, ClassStatus.cancelled);
       case MarkChoice.onDuty:
@@ -123,7 +132,8 @@ class _TodayScreenState extends State<TodayScreen> {
     final answer = TodayScreen._answer(attendance, focus);
     final tone = TodayScreen.toneOf(attendance);
     final picked = _pickedFor == focus.recordId ? _picked : null;
-    final isMarked = focus.isSkipped || focus.isCancelled || focus.isOnDuty;
+    final isMarked =
+        focus.isSkipped || focus.isCancelled || focus.isOnDuty || focus.isWent;
     return PageFrame(
       topLeft: Text(
         '${attendance.weekday} ${clockTime(focus.slot.startMinute)}',
@@ -148,7 +158,7 @@ class _TodayScreenState extends State<TodayScreen> {
               leading: clockTime(c.slot.startMinute),
               leadingWidth: 72,
               title: c.subject.name,
-              trailing: todayStatus(attendance.resultForClass(c), c.status),
+              trailing: todayClassStatus(c, attendance.resultForClass(c)),
               color: c.slot.id == focus.slot.id
                   ? AppColors.white
                   : AppColors.greyHeadline,
@@ -156,16 +166,16 @@ class _TodayScreenState extends State<TodayScreen> {
               onTap: () => attendance.focusOn(c),
             ),
           MarkActions(
-            choices: [
-              if (!focus.isCancelled) MarkChoice.cancelled,
-              if (!focus.isOnDuty) MarkChoice.onDuty,
-              MarkChoice.holiday,
-            ],
+            // An answer can be changed here, or let go of, before sliding.
+            choices: picked != null && picked.isAnswer
+                ? const [MarkChoice.went, MarkChoice.skipped]
+                : [
+                    if (!focus.isCancelled) MarkChoice.cancelled,
+                    if (!focus.isOnDuty) MarkChoice.onDuty,
+                    MarkChoice.holiday,
+                  ],
             picked: picked,
-            onPicked: (choice) => setState(() {
-              _picked = choice;
-              _pickedFor = focus.recordId;
-            }),
+            onPicked: (choice) => _pick(focus, choice),
           ),
         ],
       ),
@@ -176,6 +186,8 @@ class _TodayScreenState extends State<TodayScreen> {
                 'Undo',
                 onPressed: () => attendance.undoMark(focus),
               )
+            : picked == null && focus.isAsking
+            ? WentButtons(onPicked: (choice) => _pick(focus, choice))
             : SlideBar(
                 label:
                     picked?.slideLabel ??

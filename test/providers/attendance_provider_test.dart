@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/design_week.dart';
 import '../support/sqlite_for_tests.dart';
 
 /// The whole path from the provider to a real database and back.
@@ -194,6 +195,51 @@ void main() {
     expect(hours('DBMS'), (39, 50));
     attendance.undoMark(attendance.today.first);
     expect(hours('DBMS'), (39, 49));
+  });
+
+  test('saying went changes no total, is kept, and can be undone', () async {
+    expect(attendance.today.first.isAsking, false); // Not over yet.
+    goTo(DateTime(2026, 3, 24, 11));
+    expect(attendance.today.first.isAsking, true);
+    expect(hours('DBMS'), (40, 50));
+    final id = attendance.today.first.recordId;
+    attendance.setAskAfterClass(true);
+    expect(attendance.isStillAsked(id), true);
+    attendance.mark(attendance.today.first, ClassStatus.attended);
+    expect(attendance.today.first.isWent, true);
+    expect(attendance.isStillAsked(id), false);
+    expect(hours('DBMS'), (40, 50));
+    await restart();
+    expect(attendance.today.first.isWent, true);
+    attendance.undoMark(attendance.today.first);
+    await restart();
+    expect(attendance.today.first.isAsking, true);
+    expect(hours('DBMS'), (40, 50));
+  });
+
+  test('a timetable added on Friday at 10:45', () async {
+    now = DateTime(2026, 3, 27, 10, 45);
+    attendance.replaceTimetable(designWeek(now));
+    goTo(DateTime(2026, 3, 27, 22, 45));
+    const fla = 'Formal Language and Automata';
+    expect(attendance.today.map((c) => (c.subject.code, c.status)), [
+      ('FLA', null),
+      ('ML', null),
+      ('CN', null),
+      ('PE', ClassStatus.attended),
+      ('PE', ClassStatus.attended),
+      ('DM', ClassStatus.attended),
+    ]);
+    expect(attendance.today.every((c) => c.isAsking), true);
+    expect(hours(fla), (20, 24));
+    attendance.mark(attendance.today.first, ClassStatus.attended);
+    expect(hours(fla), (21, 25));
+    await restart();
+    expect(attendance.today.first.isWent, true);
+    expect(hours(fla), (21, 25));
+    attendance.undoMark(attendance.today.first);
+    expect(attendance.today.first.status, null);
+    expect(hours(fla), (20, 24));
   });
 
   test('a subject without any classes yet', () {

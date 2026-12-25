@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 
 import '../../../widgets/text_action.dart';
 
-/// What sliding does instead of skipping.
+/// What sliding does once it is picked.
 enum MarkChoice {
+  went('Went', 'Slide to mark went'),
+  skipped('Skipped', 'Slide to skip'),
   cancelled('Class cancelled', 'Slide to mark cancelled'),
   onDuty('On duty', 'Slide to mark on duty'),
   holiday('Holiday today', 'Slide to mark holiday');
@@ -12,6 +14,9 @@ enum MarkChoice {
 
   final String label;
   final String slideLabel;
+
+  /// Answers "Did you go?" for a class that is over.
+  bool get isAnswer => this == went || this == skipped;
 }
 
 /// Picks what the slide bar does. Tapping the picked one again lets go of it.

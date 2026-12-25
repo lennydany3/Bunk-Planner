@@ -23,13 +23,21 @@ mixin _TodayMarks on ChangeNotifier, _DaysOffChoice {
       _today,
       semesterEnds: _settings.semesterEnds,
     ))
-      TodayClass(
-        slot: slot,
-        subject: _book.subject(slot.subjectId),
-        recordId: schedule.slotRecordId(_today, slot.id),
-        status: _book.records[schedule.slotRecordId(_today, slot.id)]?.status,
-      ),
+      _todayClass(slot),
   ];
+
+  TodayClass _todayClass(ClassSlot slot) {
+    final id = schedule.slotRecordId(_today, slot.id);
+    final record = _book.records[id];
+    return TodayClass(
+      slot: slot,
+      subject: _book.subject(slot.subjectId),
+      recordId: id,
+      status: record?.status,
+      isOver: !momentOn(_today, slot.endMinute).isAfter(_now),
+      isAnswered: record?.isAnswered ?? false,
+    );
+  }
 
   /// The class in focus: the tapped one, or else the next one to end. Null
   /// without classes today.
@@ -60,14 +68,19 @@ mixin _TodayMarks on ChangeNotifier, _DaysOffChoice {
 
   void skip(TodayClass c) => mark(c, ClassStatus.skipped);
 
-  /// Takes back a skip, a cancelled class or being on duty.
+  /// Takes back the answer for a class. One that ended counts as attended by
+  /// itself again, unless it was over before it was added.
   void undoMark(TodayClass c) {
-    if (schedule.isHeld(c.slot, _today, _now)) {
-      mark(c, ClassStatus.attended);
-    } else {
-      _focusedSlot = c.slot.id;
-      _apply(BookChange(removedRecords: [c.recordId]));
-    }
+    _focusedSlot = c.slot.id;
+    _apply(
+      schedule.isHeld(c.slot, _today, _now)
+          ? BookChange(
+              records: [
+                schedule.recordFor(c.slot, _today, ClassStatus.attended),
+              ],
+            )
+          : BookChange(removedRecords: [c.recordId]),
+    );
   }
 
   void mark(TodayClass c, ClassStatus status) {

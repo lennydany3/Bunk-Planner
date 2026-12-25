@@ -432,6 +432,44 @@ void main() {
     sees('40 of 50 attended');
   });
 
+  testWidgets('a class that is over asks whether you went', (tester) async {
+    final attendance = await startApp(
+      tester,
+      route: AppRoutes.home,
+      withDesignWeek: true,
+      clock: () => DateTime(2026, 3, 24, 18),
+    );
+    sees('Did you go to PE?');
+    sees('Counted as went.');
+    expect(find.text('went?'), findsNWidgets(4));
+    // Picking alone saves nothing. It can be let go of, or changed.
+    await tapText(tester, 'Went');
+    expect(find.bySemanticsLabel('Slide to mark went'), findsOneWidget);
+    sees('Did you go to PE?');
+    expect(attendance.today.last.isAsking, true);
+    await tapText(tester, 'Went');
+    expect(find.bySemanticsLabel('Slide to mark went'), findsNothing);
+    await tapText(tester, 'Skipped');
+    expect(find.bySemanticsLabel('Slide to skip'), findsOneWidget);
+    expect(attendance.today.last.isAsking, true);
+    await tapText(tester, 'Went');
+    await slide(tester, 'Slide to mark went');
+    sees('Went to PE,');
+    sees("it's counted.");
+    sees('went');
+    await tapText(tester, 'Undo');
+    await mark(tester, 'Skipped', 'Slide to skip');
+    sees('Skipped PE,');
+    expect(attendance.today.last.isSkipped, true);
+    // Over before the timetable was added.
+    await tapText(tester, 'Wearable Technology');
+    sees('Did you go to OE?');
+    sees('Not counted yet.');
+    sees('not counted');
+    await mark(tester, 'Class cancelled', 'Slide to mark cancelled');
+    sees('OE is cancelled,');
+  });
+
   testWidgets('a choice does nothing until the slide', (tester) async {
     final attendance = await startApp(tester, route: AppRoutes.home);
     Finder bar(String label) => find.bySemanticsLabel(label);

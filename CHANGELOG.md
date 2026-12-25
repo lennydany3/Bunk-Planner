@@ -3,6 +3,20 @@
 What changed in Bunk, newest first, in words a tester understands.
 "Next build" becomes the version number when a build goes to testers.
 
+## Next build
+
+### Added
+- **Did you go?** When a class is over, Today now asks, with two buttons: "Went" and "Skipped". Pick one, then slide to save it. "Undo" takes the answer back. (Tester feedback)
+- If you don't answer, the class still counts as went. The list says "went?" until you answer, then "went".
+
+### Fixed
+- A class that was over still said "go" on Today, as if nothing had been counted. (Tester feedback)
+- A class that ended before you added your timetable now says "not counted". Pick "Went" or "Skipped" and slide to count it.
+
+### Please test
+- After a class ends, answer on Today and check that its notification goes away.
+- Press "Went" on a notification, open Bunk, and check that Today says "went".
+
 ## 1.0.2 (build 3)
 
 ### Fixed

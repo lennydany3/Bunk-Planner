@@ -166,7 +166,12 @@ mixin _TimetableEditing on ChangeNotifier, _DaysOffChoice, _SettingsChanges {
       if (was == null) continue;
       final id = schedule.slotRecordId(_today, was.id);
       if (_book.records[id] case final record?) {
-        final fresh = schedule.recordFor(slot, _today, record.status);
+        final fresh = schedule.recordFor(
+          slot,
+          _today,
+          record.status,
+          isAnswered: record.isAnswered,
+        );
         removedRecords.add(id);
         // What is over keeps its hours and time.
         records.add(

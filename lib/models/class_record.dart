@@ -22,6 +22,7 @@ class ClassRecord {
     this.slotId,
     this.startMinute,
     this.endMinute,
+    this.isAnswered = false,
   });
 
   final String id;
@@ -37,6 +38,9 @@ class ClassRecord {
   final int? startMinute;
   final int? endMinute;
 
+  /// Whether the user said so. If not, Bunk filled it in by itself.
+  final bool isAnswered;
+
   /// The same record for a weekly class that took the place of the old one.
   ClassRecord on(ClassSlot slot, String id) => ClassRecord(
     id: id,
@@ -47,6 +51,7 @@ class ClassRecord {
     slotId: slot.id,
     startMinute: startMinute,
     endMinute: endMinute,
+    isAnswered: isAnswered,
   );
 
   ClassRecord withStatus(ClassStatus status) => ClassRecord(
@@ -58,5 +63,6 @@ class ClassRecord {
     slotId: slotId,
     startMinute: startMinute,
     endMinute: endMinute,
+    isAnswered: isAnswered,
   );
 }

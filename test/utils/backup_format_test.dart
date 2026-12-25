@@ -46,10 +46,17 @@ void main() {
     final copy = design();
     final book = copy.book;
     final first = book.records.values.first;
+    final last = book.records.values.last;
+    final answered = markClass(
+      book,
+      last.id,
+      ClassStatus.attended,
+    )!.records.single;
     book.apply(
       BookChange(
         records: [
           first.withStatus(ClassStatus.onDuty),
+          answered,
           ClassRecord(
             id: 'added/1',
             subjectId: book.subjects.last.id,
@@ -69,6 +76,8 @@ void main() {
     expect(back.settings.minimum, 80);
     expect(back.settings.semesterEnds, DateTime.utc(2026, 4, 30));
     expect(back.book.records[first.id]!.status, ClassStatus.onDuty);
+    expect(back.book.records[first.id]!.isAnswered, false);
+    expect(back.book.records[last.id]!.isAnswered, true);
     expect(back.book.records['added/1']!.slotId, null);
     expect(back.book.dayMarks, book.dayMarks);
     expect(back.book.periods, designPeriods);
