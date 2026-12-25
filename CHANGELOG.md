@@ -3,6 +3,15 @@
 What changed in Bunk, newest first, in words a tester understands.
 "Next build" becomes the version number when a build goes to testers.
 
+## 1.0.2 (build 3)
+
+### Fixed
+- **Timetable photo:** "Upload timetable photo" is back. It was missing in 1.0.1 by mistake. (Tester feedback)
+- If photo reading is ever off, the button stays and tells you so.
+
+### Please test
+- Upload a photo of your timetable, then check that the classes are right. You need to sign in with Google first.
+
 ## 1.0.1 (build 2)
 
 ### Changed

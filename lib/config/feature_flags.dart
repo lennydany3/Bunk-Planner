@@ -6,7 +6,10 @@ abstract final class FeatureFlags {
   /// Real Google sign in and backup.
   static const googleBackup = true;
 
-  /// "Upload timetable photo". Off until it was tried on a real phone:
-  /// `flutter run --dart-define=PHOTO=true`.
-  static const timetablePhoto = bool.fromEnvironment('PHOTO');
+  /// Reading timetable photos. On in every build, unless it is built with
+  /// `--dart-define=PHOTO=false`. Then the button says that it is off.
+  static const timetablePhoto = bool.fromEnvironment(
+    'PHOTO',
+    defaultValue: true,
+  );
 }

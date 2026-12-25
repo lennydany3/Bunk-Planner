@@ -114,13 +114,7 @@ class _ProfileMoreScreenState extends State<ProfileMoreScreen> {
     final count = attendance.classCount;
     final rows = <(String, String, VoidCallback?)>[
       if (count == 0)
-        (
-          'Timetable',
-          'add classes',
-          () => hasPhoto
-              ? _open(AppRoutes.addTimetable)
-              : _open(AppRoutes.classTimes, arguments: true),
-        )
+        ('Timetable', 'add classes', () => _open(AppRoutes.addTimetable))
       else
         (
           'Timetable',

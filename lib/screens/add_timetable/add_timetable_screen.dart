@@ -37,6 +37,12 @@ class _AddTimetableScreenState extends State<AddTimetableScreen> {
   String? _problem;
 
   Future<void> _upload() async {
+    if (!context.read<PhotoReader>().isAvailable) {
+      setState(
+        () => _problem = 'Photo reading is off right now. Type it in for now.',
+      );
+      return;
+    }
     final backup = context.read<BackupProvider>();
     if (!backup.isSignedIn) {
       await Navigator.of(context).pushNamed(AppRoutes.photoSignIn);
@@ -70,7 +76,6 @@ class _AddTimetableScreenState extends State<AddTimetableScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hasPhoto = context.read<PhotoReader>().isAvailable;
     return PageFrame(
       topLeft: widget.topLeft,
       headline: const Headline('Add your classes,', 'only once.'),
@@ -85,11 +90,8 @@ class _AddTimetableScreenState extends State<AddTimetableScreen> {
         liveRegion: _problem != null,
         child: Text(
           _problem ??
-              (hasPhoto
-                  ? 'Pick a photo or screenshot of your timetable. Your '
-                        'classes get filled in for you.'
-                  : 'Add your subjects and weekly classes. It takes a few '
-                        'minutes.'),
+              'Pick a photo or screenshot of your timetable. Your '
+                  'classes get filled in for you.',
           style: AppTextStyles.body,
         ),
       ),
@@ -97,49 +99,40 @@ class _AddTimetableScreenState extends State<AddTimetableScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 12),
-          if (hasPhoto) ...[
-            if (_isPicking)
-              Row(
-                spacing: 8,
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      'Camera',
-                      height: 48,
-                      onPressed: () => _pick(withCamera: true),
-                    ),
+          if (_isPicking)
+            Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: AppButton(
+                    'Camera',
+                    height: 48,
+                    onPressed: () => _pick(withCamera: true),
                   ),
-                  Expanded(
-                    child: AppButton(
-                      'Gallery',
-                      height: 48,
-                      onPressed: () => _pick(withCamera: false),
-                    ),
+                ),
+                Expanded(
+                  child: AppButton(
+                    'Gallery',
+                    height: 48,
+                    onPressed: () => _pick(withCamera: false),
                   ),
-                ],
-              )
-            else
-              AppButton(
-                'Upload timetable photo',
-                height: 48,
-                onPressed: _upload,
-              ),
-            const SizedBox(height: 8),
-            Text(
-              'Get the whole table in, with the days on the left.',
-              style: AppTextStyles.terms.copyWith(color: AppColors.greyText),
-            ),
-            const SizedBox(height: 12),
-            AppButton.outlined(
-              'Type it in myself',
-              height: 48,
-              onPressed: widget.onTypeIn,
-            ),
-            const SizedBox(height: 38),
-          ] else ...[
-            AppButton('Type it in myself', onPressed: widget.onTypeIn),
-            const SizedBox(height: 34),
-          ],
+                ),
+              ],
+            )
+          else
+            AppButton('Upload timetable photo', height: 48, onPressed: _upload),
+          const SizedBox(height: 8),
+          Text(
+            'Get the whole table in, with the days on the left.',
+            style: AppTextStyles.terms.copyWith(color: AppColors.greyText),
+          ),
+          const SizedBox(height: 12),
+          AppButton.outlined(
+            'Type it in myself',
+            height: 48,
+            onPressed: widget.onTypeIn,
+          ),
+          const SizedBox(height: 38),
         ],
       ),
     );

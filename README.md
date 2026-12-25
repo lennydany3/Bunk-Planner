@@ -196,11 +196,13 @@ npx wrangler deploy
 npx wrangler secret put GROQ_API_KEY
 ```
 
-Then, from the project folder, run the app with photos on:
+Then, from the project folder, run the app with your own Worker:
 
 ```sh
-flutter run --dart-define=PHOTO=true --dart-define=READER_URL=https://your-worker.workers.dev
+flutter run --dart-define=READER_URL=https://your-worker.workers.dev
 ```
+
+Photo reading is on in every build. `--dart-define=PHOTO=false` turns it off.
 
 Check the Worker with `npm run check` and `npm test`.
 

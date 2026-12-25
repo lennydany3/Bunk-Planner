@@ -1,4 +1,5 @@
 import 'package:bunk_planner/config/app_routes.dart';
+import 'package:bunk_planner/config/feature_flags.dart';
 import 'package:bunk_planner/widgets/dot_picture.dart';
 import 'package:bunk_planner/widgets/stepper_row.dart';
 import 'package:bunk_planner/widgets/text_row.dart';
@@ -326,6 +327,19 @@ void main() {
     expect(value(), end);
   });
 
+  test('a plain build can read photos', () {
+    expect(FeatureFlags.timetablePhoto, true);
+  });
+
+  testWidgets('says so when photo reading is off', (tester) async {
+    await startApp(tester, route: AppRoutes.home, empty: true);
+    await tapText(tester, 'Add classes');
+    await tapText(tester, 'Upload timetable photo');
+    sees('Photo reading is off right now. Type it in for now.');
+    await tapText(tester, 'Type it in myself');
+    sees('When do classes run?');
+  });
+
   testWidgets('picking the last day of the semester', (tester) async {
     final attendance = await startApp(
       tester,
@@ -471,7 +485,7 @@ void main() {
       sees('Nothing here yet,');
     }
     await tapText(tester, 'Add classes');
-    sees('When do classes run?');
+    sees('Add your classes,');
   });
 
   testWidgets('no classes today', (tester) async {

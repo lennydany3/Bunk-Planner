@@ -64,6 +64,9 @@ void main() {
       await tapText(tester, 'Continue');
       check(tester, 'timetable');
       expectReachable('Type it in myself', 'timetable');
+      await tapText(tester, 'Upload timetable photo');
+      check(tester, 'timetable, photos off');
+      expectReachable('Type it in myself', 'timetable, photos off');
     });
 
     testWidgets('tabs at $phone', (tester) async {
