@@ -3,7 +3,7 @@
 What changed in Bunk, newest first, in words a tester understands.
 "Next build" becomes the version number when a build goes to testers.
 
-## Next build
+## 1.3.0 (build 6)
 
 ### Added
 - **QR code from a friend:** "Upload timetable photo" now also reads a Bunk QR code, from the camera or the gallery. The timetable opens for you to check before it is saved. The code is read on your phone, so it doesn't use up the daily photo reading. (Tester feedback)
