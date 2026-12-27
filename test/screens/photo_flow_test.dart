@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../support/fake_cloud.dart';
 import '../support/fake_photos.dart';
+import '../utils/timetable_link_test.dart' show designShared;
 import 'harness.dart';
 
 /// From the button to the saved week, the way someone does it.
@@ -103,6 +104,23 @@ void main() {
     await tester.binding.handlePopRoute();
     await run(tester, 200);
     sees('Add your classes,');
+  });
+
+  testWidgets('a QR code from Bunk is not sent anywhere', (tester) async {
+    final photos = FakePhotos()..shared = designShared();
+    final reader = FakeReader();
+    final attendance = await open(tester, photos: photos, reader: reader);
+    await upload(tester);
+    expect(reader.tokens, isEmpty);
+    expect(photos.forgotten, ['/cache/photo.jpg']);
+    sees('Found 28 classes,');
+    sees('is it all right?');
+    expect(attendance.classCount, 0); // Not before someone says so.
+    await tapText(tester, 'Looks right');
+    await run(tester, 300);
+    expect(attendance.classCount, 28);
+    expect(attendance.className, 'III CSE-AIML A');
+    sees('What do you take?');
   });
 
   testWidgets('guests sign in and come straight back', (tester) async {

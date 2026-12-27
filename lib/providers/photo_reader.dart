@@ -9,6 +9,7 @@ import '../services/photo_service.dart';
 import '../services/reader_service.dart';
 import '../utils/photo_picture.dart';
 import '../utils/printed_subjects.dart';
+import '../utils/shared_week.dart';
 import '../utils/timetable_reader.dart';
 import 'attendance_provider.dart';
 import 'week_editor.dart';
@@ -74,6 +75,15 @@ class PhotoReader extends ChangeNotifier {
       _go(ReadingStep.shrinking);
       final small = _small ??= await _shrink();
       if (isOver()) return;
+      // A QR code from Bunk has everything in it. Nothing leaves the phone.
+      if (small.shared case final shared?) {
+        _editor.startPhoto(
+          weekOfShared(shared, existing: _attendance.subjects),
+        );
+        _deleteCopy();
+        _go(ReadingStep.done);
+        return;
+      }
       _go(ReadingStep.reading);
       final reply = await _ask(small.jpeg, cancelled.future);
       if (isOver()) return;

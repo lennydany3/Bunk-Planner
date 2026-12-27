@@ -10,6 +10,7 @@ import '../utils/week_view.dart';
 import 'headline.dart';
 import 'line_row.dart';
 import 'page_frame.dart';
+import 'period_times.dart';
 import 'week_grid.dart';
 import 'week_grid_cell.dart';
 
@@ -116,6 +117,19 @@ class TimetableClasses extends StatelessWidget {
     final style = AppTextStyles.grid;
     final line =
         MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    final starts = startTimes(
+      scale,
+      blocks: blocks,
+      periods: timetable.periods,
+      apart: line,
+    );
+    final ends = endTimes(
+      scale,
+      starts: starts,
+      blocks: blocks,
+      periods: timetable.periods,
+      line: line,
+    );
     return SizedBox(
       height: scale.height,
       child: LayoutBuilder(
@@ -126,21 +140,12 @@ class TimetableClasses extends StatelessWidget {
               GridSize.timeColumn + (weekday - 1) * column;
           return Stack(
             children: [
-              for (final start in startTimes(
-                scale,
-                blocks: blocks,
-                periods: timetable.periods,
-                apart: line,
-              ))
+              for (final (i, start) in starts.indexed)
                 Positioned(
                   left: 0,
                   top: scale.y(start) + 1,
                   width: GridSize.timeColumn - 2,
-                  child: GridText(
-                    clockTime(start),
-                    color: AppColors.greyText,
-                    alignment: Alignment.centerLeft,
-                  ),
+                  child: PeriodTimes(start: start, end: ends[i]),
                 ),
               for (final gap in namedGaps(
                 scale,

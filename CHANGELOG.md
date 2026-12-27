@@ -3,6 +3,19 @@
 What changed in Bunk, newest first, in words a tester understands.
 "Next build" becomes the version number when a build goes to testers.
 
+## Next build
+
+### Added
+- **QR code from a friend:** "Upload timetable photo" now also reads a Bunk QR code, from the camera or the gallery. The timetable opens for you to check before it is saved. The code is read on your phone, so it doesn't use up the daily photo reading. (Tester feedback)
+
+### Changed
+- **Shared timetable:** the web page and the image now show when each class time ends, below when it starts. Old links and QR codes show it too. (Tester feedback)
+
+### Please test
+- Open Share on one phone and take a photo of its QR code with "Upload timetable photo" on another. Try a screenshot of the code from the gallery too.
+- Check the classes that were found, above all labs.
+- Open a shared link and send the image, and check the end times.
+
 ## 1.2.0 (build 5)
 
 ### Added

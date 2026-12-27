@@ -47,6 +47,7 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 /uploads
+/Feedback
 
 # Firebase and the Worker. The repo is public.
 android/app/google-services.json

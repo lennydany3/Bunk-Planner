@@ -6,9 +6,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../models/shared_timetable.dart';
 import '../utils/photo_picture.dart';
+import '../utils/qr_photo.dart';
 
-typedef SmallPhoto = ({Uint8List jpeg, PhotoPicture picture});
+/// [shared] is the timetable of a QR code from Bunk. Such a photo is never
+/// sent, so its [jpeg] is empty.
+typedef SmallPhoto = ({
+  Uint8List jpeg,
+  PhotoPicture picture,
+  SharedTimetable? shared,
+});
 
 /// Picks a photo and makes it small enough to send.
 class PhotoService {
@@ -50,7 +58,10 @@ class PhotoService {
     final data = await image.toByteData();
     image.dispose();
     final rgba = data!.buffer.asUint8List();
-    final picture = await compute(_picture, (rgba, width, height));
+    final (picture, shared) = await compute(_look, (rgba, width, height));
+    if (shared != null) {
+      return (jpeg: Uint8List(0), picture: picture, shared: shared);
+    }
     for (final quality in _qualities) {
       final jpeg = await _channel.invokeMethod<Uint8List>('jpeg', {
         'rgba': rgba,
@@ -58,13 +69,17 @@ class PhotoService {
         'height': height,
         'quality': quality,
       });
-      if (jpeg!.length <= _mostBytes) return (jpeg: jpeg, picture: picture);
+      if (jpeg!.length <= _mostBytes) {
+        return (jpeg: jpeg, picture: picture, shared: null);
+      }
     }
     throw const FormatException('too big');
   }
 
-  static PhotoPicture _picture((Uint8List, int, int) job) =>
-      PhotoPicture.of(job.$1, job.$2, job.$3);
+  static (PhotoPicture, SharedTimetable?) _look((Uint8List, int, int) job) => (
+    PhotoPicture.of(job.$1, job.$2, job.$3),
+    timetableInPhoto(job.$1, job.$2, job.$3),
+  );
 
   /// Deletes the copy. The photo in the gallery stays.
   Future<void> forget(String path) async {

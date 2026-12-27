@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:bunk_planner/models/reader_problem.dart';
+import 'package:bunk_planner/models/shared_timetable.dart';
 import 'package:bunk_planner/services/photo_service.dart';
 import 'package:bunk_planner/services/reader_service.dart';
 import 'package:bunk_planner/utils/photo_picture.dart';
@@ -14,6 +15,9 @@ class FakePhotos implements PhotoService {
   /// Null closes the camera or gallery.
   String? next = '/cache/photo.jpg';
   bool isBroken = false;
+
+  /// The timetable of a QR code in the photo.
+  SharedTimetable? shared;
   final forgotten = <String>[];
   PhotoPicture picture = PhotoPicture(Uint8List(100), 10, 10);
 
@@ -23,7 +27,7 @@ class FakePhotos implements PhotoService {
   @override
   Future<SmallPhoto> shrink(String path) async {
     if (isBroken) throw const FormatException();
-    return (jpeg: Uint8List(3), picture: picture);
+    return (jpeg: Uint8List(3), picture: picture, shared: shared);
   }
 
   @override

@@ -193,6 +193,21 @@ void main() {
       expect(times(590), isNot(contains(580)));
     });
 
+    test('end times go below the start, where there is room', () {
+      List<int?> ends(List<int> starts, double line) => endTimes(
+        fit(1000),
+        starts: starts,
+        blocks: week,
+        periods: designPeriods,
+        line: line,
+      );
+      expect(ends([480, 530, 580, 650, 700, 795, 840], 16), [
+        530, 580, 630, 700, 750, 840, 885, //
+      ]);
+      expect(ends([480, 485], 16), [null, null]); // No room, no such period.
+      expect(ends([480, 530], 100), [null, 580]);
+    });
+
     test('breaks have names, unless a class runs through', () {
       List<String> names(List<Period> periods) => [
         for (final g in namedGaps(

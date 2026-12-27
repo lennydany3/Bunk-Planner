@@ -188,6 +188,36 @@ List<int> startTimes(
   return result;
 }
 
+/// When the period or class at each of [starts] ends, or null if that time has
+/// no room below the start: it needs [line] pixels, like the start.
+List<int?> endTimes(
+  WeekScale scale, {
+  required List<int> starts,
+  required List<WeekBlock> blocks,
+  required List<Period> periods,
+  required double line,
+}) {
+  int? endOf(int start) {
+    for (final p in periods) {
+      if (p.startMinute == start) return p.endMinute;
+    }
+    final ends = {
+      for (final b in blocks)
+        if (b.startMinute == start) b.endMinute,
+    };
+    return ends.length == 1 ? ends.single : null;
+  }
+
+  return [
+    for (final (i, start) in starts.indexed)
+      scale.y(i + 1 < starts.length ? starts[i + 1] : scale.end) -
+                  scale.y(start) <
+              2 * line
+          ? null
+          : endOf(start),
+  ];
+}
+
 /// Breaks of at least 15 minutes between [periods] that no class on
 /// [firstDay], where the names go, runs into.
 List<({String name, int from, int to})> namedGaps(
